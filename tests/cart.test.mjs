@@ -71,12 +71,12 @@ test("cold-pressed and wood-pressed oils remain separate through bag storage and
   items = addCartItem(items, "wood-groundnut", "wood-groundnut:500ml");
   items = addCartItem(items, "wood-sesame", "wood-sesame:2l");
   assert.equal(items.length, 3);
-  assert.equal(getCartSummary(items).subtotalPaise, 154000);
+  assert.equal(getCartSummary(items).subtotalPaise, 164100);
   assert.deepEqual(parseStoredCart(serializeCart(items)), items);
   items = setCartQuantity(items, "wood-groundnut", 2, "wood-groundnut:500ml");
   assert.equal(items[0].quantity, 1);
   assert.equal(items[1].quantity, 2);
-  assert.equal(getCartSummary(items).subtotalPaise, 175000);
+  assert.equal(getCartSummary(items).subtotalPaise, 187400);
   assert.deepEqual(addCartItem([], "wood-groundnut", "groundnut:500ml"), []);
   assert.deepEqual(addCartItem([], "groundnut", "wood-groundnut:500ml"), []);
 });

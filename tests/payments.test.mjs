@@ -174,9 +174,9 @@ test("wood-pressed order creation uses canonical pack prices without conflating 
   ] }));
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.equal(body.amount, 158900);
-  assert.equal(api.calls[0].amount, 158900);
-  assert.equal(readPaymentOrder(body.orderToken, secret).amount, 158900);
+  assert.equal(body.amount, 169000);
+  assert.equal(api.calls[0].amount, 169000);
+  assert.equal(readPaymentOrder(body.orderToken, secret).amount, 169000);
   const invalid = fixture();
   assert.equal((await invalid.createOrder(request({ customer, items: [
     { productId: "wood-groundnut", variantId: "groundnut:500ml", quantity: 1 },

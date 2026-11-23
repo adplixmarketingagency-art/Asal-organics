@@ -135,7 +135,7 @@ test("checkout accepts wood-pressed packs at server prices and rejects swapping 
     { productId: "wood-coconut", variantId: "wood-coconut:5l", quantity: 1 },
   ] });
   assert.equal(result.ok, true);
-  assert.equal(result.review.summary.subtotalPaise, 364000);
+  assert.equal(result.review.summary.subtotalPaise, 438600);
   assert.deepEqual(result.review.summary.lines.map(({ productId }) => productId),
     ["groundnut", "wood-groundnut", "wood-sesame", "wood-coconut"]);
   for (const [productId, variantId] of [

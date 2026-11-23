@@ -30,6 +30,7 @@ test("every cold- and wood-pressed oil pack uses 5%, with delivery once regardle
   }
   const multiple = price(oils.map(({ id }) => ({ productId: id, quantity: 1 })));
   assert.equal(multiple.deliveryPaise, 4900);
+  assert.equal(multiple.totalPaise, 306200);
 });
 
 test("mixed and non-oil bags do not imply unverified products are exempt or taxed at 5%", () => {

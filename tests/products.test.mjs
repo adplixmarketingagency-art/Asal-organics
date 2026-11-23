@@ -7,9 +7,9 @@ const expected = [
   ["groundnut", "Groundnut Oil", 420, "1 Litre", "oils"],
   ["sesame", "Sesame Oil", 560, "1 Litre", "oils"],
   ["coconut", "Coconut Oil", 420, "1 Litre", "oils"],
-  ["wood-groundnut", "Wood-pressed Groundnut Oil", 420, "1 Litre", "wood-oils"],
-  ["wood-sesame", "Wood-pressed Sesame Oil", 560, "1 Litre", "wood-oils"],
-  ["wood-coconut", "Wood-pressed Coconut Oil", 420, "1 Litre", "wood-oils"],
+  ["wood-groundnut", "Wood-pressed Groundnut Oil", 465, "1 Litre", "wood-oils"],
+  ["wood-sesame", "Wood-pressed Sesame Oil", 599, "1 Litre", "wood-oils"],
+  ["wood-coconut", "Wood-pressed Coconut Oil", 549, "1 Litre", "wood-oils"],
   ["turmeric", "Turmeric Powder", 560, "1 kg", "masala"],
   ["curry-masala", "South Indian All Purpose Curry Masala", 478, "1 kg", "masala"],
   ["chilli-powder", "Chilli Powder", 560, "1 kg", "masala"],
@@ -227,20 +227,25 @@ test("pack prices derive once from the base and round UP to whole rupees", () =>
   }
 });
 
-test("wood-pressed oils mirror the corresponding cold-pressed packs without reusing product or variant IDs", () => {
-  for (const id of ["groundnut", "sesame", "coconut"]) {
+test("wood-pressed oils use their confirmed prices with matching cold-pressed pack sizes and separate IDs", () => {
+  for (const [id, prices] of [
+    ["groundnut", [233, 465, 930, 2325]],
+    ["sesame", [300, 599, 1198, 2995]],
+    ["coconut", [275, 549, 1098, 2745]],
+  ]) {
     const cold = products.find((product) => product.id === id);
     const wood = products.find((product) => product.id === `wood-${id}`);
     assert.ok(wood);
     assert.equal(wood.category, "wood-oils");
-    assert.equal(wood.price, cold.price);
+    assert.equal(wood.price, prices[1]);
     assert.equal(wood.size, cold.size);
     assert.match(wood.name, /^Wood-pressed /);
     assert.match(wood.tamilName, /^மரச்செக்கு /);
     assert.deepEqual(
-      productVariantsFor(wood).map(({ size, price }) => ({ size, price })),
-      productVariantsFor(cold).map(({ size, price }) => ({ size, price })),
+      productVariantsFor(wood).map(({ size }) => size),
+      productVariantsFor(cold).map(({ size }) => size),
     );
+    assert.deepEqual(productVariantsFor(wood).map(({ price }) => price), prices);
     assert.equal(getProductVariant(wood.id, `${id}:1l`), undefined);
     assert.equal(getProductVariant(id, `${wood.id}:1l`), undefined);
   }

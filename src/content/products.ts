@@ -35,14 +35,15 @@ export type Product = {
 // The owner confirmed Ragi at ₹95/kg and Bajra at ₹73/kg on November 9,
 // including 500 g packs under the existing whole-rupee rounding rule.
 // On November 5, the owner also requested all three oils as wood-pressed
-// products. Keep distinct IDs and use the same listed prices and pack sizes.
+// products with distinct IDs and the same pack sizes. On November 23, the owner
+// confirmed wood-pressed prices at ₹465, ₹599 and ₹549 per litre respectively.
 export const products: Product[] = [
   { id: "groundnut", name: "Groundnut Oil", tamilName: "கடலை எண்ணெய்", size: "1 Litre", price: 420, category: "oils" },
   { id: "sesame", name: "Sesame Oil", tamilName: "நல்லெண்ணெய்", size: "1 Litre", price: 560, category: "oils" },
   { id: "coconut", name: "Coconut Oil", tamilName: "தேங்காய் எண்ணெய்", size: "1 Litre", price: 420, category: "oils" },
-  { id: "wood-groundnut", name: "Wood-pressed Groundnut Oil", tamilName: "மரச்செக்கு கடலை எண்ணெய்", size: "1 Litre", price: 420, category: "wood-oils" },
-  { id: "wood-sesame", name: "Wood-pressed Sesame Oil", tamilName: "மரச்செக்கு நல்லெண்ணெய்", size: "1 Litre", price: 560, category: "wood-oils" },
-  { id: "wood-coconut", name: "Wood-pressed Coconut Oil", tamilName: "மரச்செக்கு தேங்காய் எண்ணெய்", size: "1 Litre", price: 420, category: "wood-oils" },
+  { id: "wood-groundnut", name: "Wood-pressed Groundnut Oil", tamilName: "மரச்செக்கு கடலை எண்ணெய்", size: "1 Litre", price: 465, category: "wood-oils" },
+  { id: "wood-sesame", name: "Wood-pressed Sesame Oil", tamilName: "மரச்செக்கு நல்லெண்ணெய்", size: "1 Litre", price: 599, category: "wood-oils" },
+  { id: "wood-coconut", name: "Wood-pressed Coconut Oil", tamilName: "மரச்செக்கு தேங்காய் எண்ணெய்", size: "1 Litre", price: 549, category: "wood-oils" },
   { id: "turmeric", name: "Turmeric Powder", tamilName: "மஞ்சள் தூள்", size: "1 kg", price: 560, category: "masala" },
   { id: "curry-masala", name: "South Indian All Purpose Curry Masala", tamilName: "தென்னிந்திய பல்வகை குழம்பு மசாலா", size: "1 kg", price: 478, category: "masala" },
   { id: "chilli-powder", name: "Chilli Powder", tamilName: "மிளகாய்த் தூள்", size: "1 kg", price: 560, category: "masala" },

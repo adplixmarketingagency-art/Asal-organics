@@ -43,9 +43,11 @@ remain under Milk Products.
   `wood-groundnut`, `wood-sesame` and `wood-coconut` products; do not relabel or
   remove the original cold-pressed oils. English and Tamil names identify the
   wood-pressed method so bag and order summaries remain unambiguous.
-- Use the same screenshot prices for the new wood-pressed products: ₹420,
-  ₹560 and ₹420 per litre respectively, with the same four proportional packs.
-  No wood-pressed premium is assumed. The owner can supply different prices later.
+- On November 23, 2026, the owner confirmed wood-pressed Groundnut, Sesame
+  and Coconut Oil at ₹465, ₹599 and ₹549 per litre respectively, replacing
+  their initial screenshot prices. Cold-pressed prices remain ₹420, ₹560 and
+  ₹420 per litre. Both categories retain the same four proportional packs,
+  rounded up to whole rupees.
 - Canonical variant IDs (such as `groundnut:500ml`) travel through cart, checkout
   validation and the existing order-items JSON snapshot. The server recalculates
   pack prices; it never trusts client prices, sizes or cross-product variant IDs.
