@@ -37,8 +37,8 @@
   "vars": {
     "ORDER_STORAGE": "d1",
     "PAYMENTS_ENABLED": "true",
-    "PAYMENT_MODE": "test",
-    "CATALOGUE_APPROVED": "false",
-    "PURCHASE_TOTAL_APPROVED": "false"
+    "PAYMENT_MODE": "live",
+    "CATALOGUE_APPROVED": "true",
+    "PURCHASE_TOTAL_APPROVED": "true"
   }
 }

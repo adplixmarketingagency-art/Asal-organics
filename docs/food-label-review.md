@@ -1,5 +1,20 @@
 # Food label and storefront review
 
+## Owner launch approval — 1 December 2026
+
+After reviewing the outstanding launch requirements and catalogue/totals request,
+the owner instructed: **“ALL are approved just, Enable the payments”**. This is the
+basis for recording owner approval, setting `readyForSale`, `CATALOGUE_APPROVED`
+and `PURCHASE_TOTAL_APPROVED` to true, and activating live Razorpay checkout.
+The current catalogue retains inclusive 5% GST and one ₹49 delivery charge.
+
+This records owner authorization and attestation, not an independent regulatory
+certification or receipt of new label artwork. No ingredients, licence numbers,
+nutrition values or certification claims have been invented. The historical
+review below remains the evidence available to the engineering team; statements
+below that the owner has not approved launch or that the lock is still false are
+superseded by this entry. Independent certification disclosures remain in place.
+
 Reviewed 12 November 2026 against the owner-supplied **Food Safety and Standards
 (Labelling and Display) Regulations, 2020**, compendium **Version VIII,
 09.09.2025**, 39 pages (`Comp_Labelling Display_Version VIII_09_09_2025.pdf`).

@@ -1,5 +1,34 @@
 # Razorpay Standard Checkout
 
+## Live activation — 1 December 2026
+
+The owner explicitly approved all launch requirements, catalogue prices and
+checkout totals and instructed activation of real payments. Production source
+configuration now selects live mode with catalogue/final-total approvals and
+records the owner's food-label approval. This is owner attestation, not an
+independent certification; see `food-label-review.md`.
+
+Matching live credentials are provisioned as Cloudflare Worker secrets, never
+compiled into assets or committed. The existing live `payment.captured` webhook
+and D1 store remain in use. Local sandbox credentials remain local. Historical
+test-mode deployment instructions and checkpoints below describe earlier states;
+the release receipt records the observed result of this activation. No real
+charge is required to publish the configuration.
+
+The verified release was promoted at 00:39 IST on 1 December 2026:
+
+- Worker version: `27a6b79d-93ef-4d4c-85bb-525dbdf3a51e`, at 100% traffic.
+- Public payment configuration returned `{"enabled":true,"mode":"live"}`.
+- Storefront, product page and checkout returned HTTP 200.
+- The webhook rejected an unsigned request and accepted the configured HMAC
+  before rejecting a missing event ID; neither check processed an event.
+- 256 tests passed, two optional PostgreSQL tests were skipped, and isolated
+  type checking and the Next.js/OpenNext production build passed.
+- No order, charge or acknowledgement email was created by release verification.
+  Brevo customer acknowledgement secrets and the scheduled handler were retained;
+  delivery after a real saved paid order remains unverified. Seller alerts still
+  require the separate Resend configuration.
+
 Next.js App Router endpoints use the official Node SDK on the server and Razorpay's hosted Standard Checkout in the browser. No secret is sent to the client. Existing payment routes share the same implementation; no new database tables were added.
 
 ## Local sandbox

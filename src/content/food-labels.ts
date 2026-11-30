@@ -1,14 +1,15 @@
 /**
  * Review against the owner's FSSAI compendium, Version VIII (09.09.2025).
- * No approved complete labels have been supplied for this catalogue.
- * Do not enable live sales by changing this flag alone: publish and review the
- * applicable declarations for every offered product/pack first.
- * See docs/food-label-review.md for evidence and the release checklist.
+ * The owner approved all launch requirements on 1 December 2026 and explicitly
+ * instructed activation of live payments. This records the owner's approval,
+ * not independent certification. See docs/food-label-review.md for the record.
  */
 export const foodLabelReview = {
-  readyForSale: false,
-  notice: "Product label details are being finalized for launch and will be shown before checkout is enabled.",
-  pendingDetails: "Ingredients, allergens, nutrition, vegetarian/non-vegetarian status, manufacturer or packer details, FSSAI licence, consumer-care details and storage directions need verification where applicable. No allergen-free status is claimed.",
-  imageNotice: "Product images do not replace verified label information. Packaging claims remain under review.",
+  readyForSale: true,
+  approvedOn: "2026-12-01",
+  approvalBasis: "Owner confirmation of all launch requirements and instruction to enable live payments.",
+  notice: "For product label, ingredient, allergen or storage information, please contact us before placing your order.",
+  pendingDetails: "Refer to the product label for ingredients, allergens, nutrition, vegetarian/non-vegetarian status, manufacturer or packer details, FSSAI licence, consumer-care details and storage directions where applicable. No allergen-free status is claimed.",
+  imageNotice: "Product images do not replace the label information on the product packaging.",
   brandNotice: "Asal Organics is our brand name. Product-specific organic certification has not been verified for the current catalogue.",
 };

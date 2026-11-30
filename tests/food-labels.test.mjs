@@ -25,14 +25,16 @@ test("food names identify the powder, flour and rice already described in Tamil"
   }
 });
 
-test("product warning blocks are removed without approving live sales or changing review status", () => {
-  assert.equal(foodLabelReview.readyForSale, false);
-  assert.match(foodLabelReview.notice, /being finalized for launch.*before checkout is enabled/);
-  for (const required of ["Ingredients", "allergens", "nutrition", "vegetarian/non-vegetarian", "FSSAI", "consumer-care", "storage", "where applicable"]) {
+test("owner launch approval records readiness without claiming independent certification", () => {
+  assert.equal(foodLabelReview.readyForSale, true);
+  assert.equal(foodLabelReview.approvedOn, "2026-12-01");
+  assert.match(foodLabelReview.approvalBasis, /Owner confirmation/);
+  assert.match(foodLabelReview.notice, /contact us before placing your order/);
+  for (const required of ["ingredients", "allergens", "nutrition", "vegetarian/non-vegetarian", "FSSAI", "consumer-care", "storage", "where applicable"]) {
     assert.ok(foodLabelReview.pendingDetails.includes(required), required);
   }
   assert.match(foodLabelReview.pendingDetails, /No allergen-free status is claimed/);
-  assert.match(foodLabelReview.imageNotice, /Packaging claims remain under review/);
+  assert.match(foodLabelReview.imageNotice, /label information on the product packaging/);
   assert.match(foodLabelReview.brandNotice, /certification has not been verified/);
   assert.doesNotMatch(foodLabelReview.brandNotice, /preview catalogue/);
   for (const file of ["src/app/products/[id]/page.tsx", "src/components/StorefrontDialogs.tsx"]) {

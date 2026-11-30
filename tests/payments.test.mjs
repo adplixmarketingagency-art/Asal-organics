@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { createPaymentHandlers } from "../src/lib/payment-handlers.ts";
 import { paymentConfig } from "../src/lib/payment-config.ts";
+import { foodLabelReview } from "../src/content/food-labels.ts";
 import { signPaymentOrder, readPaymentOrder } from "../src/lib/payment-order-token.ts";
 import { isValidPaymentAmount, validHmac } from "../src/lib/razorpay.ts";
 
@@ -45,9 +46,10 @@ function fixture(overrides = {}) {
   return { ...createPaymentHandlers(deps), calls };
 }
 
-test("payment configuration allows sandbox but cannot sell the catalogue with unverified labels", async () => {
+test("live configuration requires owner approval, matching keys, storage and a webhook", async () => {
   const names = ["PAYMENTS_ENABLED", "PAYMENT_MODE", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "DATABASE_URL", "RAZORPAY_WEBHOOK_SECRET", "CATALOGUE_APPROVED", "PURCHASE_TOTAL_APPROVED", "ORDER_STORAGE"];
   const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  const previousReadiness = foodLabelReview.readyForSale;
   try {
     for (const name of names) delete process.env[name];
     assert.equal(paymentConfig().enabled, false);
@@ -58,18 +60,31 @@ test("payment configuration allows sandbox but cannot sell the catalogue with un
     process.env.RAZORPAY_KEY_ID = "rzp_live_dummy";
     assert.equal(paymentConfig().enabled, false);
     Object.assign(process.env, { DATABASE_URL: "postgres://example.invalid/test", RAZORPAY_WEBHOOK_SECRET: "dummy", CATALOGUE_APPROVED: "true", PURCHASE_TOTAL_APPROVED: "true" });
-    assert.equal(paymentConfig().enabled, false, "environment approvals cannot bypass the pending food-label review");
+    assert.equal(paymentConfig().enabled, true, "owner-approved live configuration is enabled");
+    for (const name of ["CATALOGUE_APPROVED", "PURCHASE_TOTAL_APPROVED", "RAZORPAY_WEBHOOK_SECRET", "DATABASE_URL"]) {
+      const value = process.env[name];
+      process.env[name] = "";
+      assert.equal(paymentConfig().enabled, false, `live checkout requires ${name}`);
+      process.env[name] = value;
+    }
     for (const storage of ["postgres", "d1"]) {
       process.env.ORDER_STORAGE = storage;
+      process.env.DATABASE_URL = storage === "d1" ? "" : "postgres://example.invalid/test";
+      foodLabelReview.readyForSale = true;
+      assert.equal(paymentConfig().enabled, true, `${storage} storage supports live checkout`);
+      foodLabelReview.readyForSale = false;
+      assert.equal(paymentConfig().enabled, false, "environment approvals cannot bypass a withdrawn food-label approval");
       const api = fixture({ paymentConfig });
       for (const handler of [api.createOrder, api.verifyPayment]) {
         assert.equal((await handler(request(checkout))).status, 503);
       }
-      assert.deepEqual(api.calls, [], "unverified labels must prevent provider and storage calls");
+      assert.deepEqual(api.calls, [], "withdrawn approval prevents provider and storage calls");
     }
+    foodLabelReview.readyForSale = true;
     process.env.PAYMENTS_ENABLED = "false";
     assert.equal(paymentConfig().enabled, false);
   } finally {
+    foodLabelReview.readyForSale = previousReadiness;
     for (const name of names) {
       if (previous[name] === undefined) delete process.env[name]; else process.env[name] = previous[name];
     }
