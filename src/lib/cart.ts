@@ -55,11 +55,11 @@ export function setCartQuantity(items: CartItem[], productId: string, quantity: 
   return clean.map((item) => item.variantId === variant.id ? { ...item, quantity: Math.min(quantity, MAX_ITEM_QUANTITY) } : item);
 }
 
-export function addCartItem(items: CartItem[], productId: string, variantId?: string): CartItem[] {
+export function addCartItem(items: CartItem[], productId: string, variantId?: string, quantity = 1): CartItem[] {
   const clean = normalizeCart(items);
   const variant = getProductVariant(productId, variantId);
-  if (!variant) return clean;
-  return setCartQuantity(clean, productId, (clean.find((item) => item.variantId === variant.id)?.quantity ?? 0) + 1, variant.id);
+  if (!variant || !Number.isSafeInteger(quantity) || quantity < 1) return clean;
+  return setCartQuantity(clean, productId, (clean.find((item) => item.variantId === variant.id)?.quantity ?? 0) + quantity, variant.id);
 }
 
 export function getCartSummary(items: CartItem[]) {

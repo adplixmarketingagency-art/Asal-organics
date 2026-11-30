@@ -2,23 +2,24 @@ import type { Product } from "../content/products.ts";
 import type { CartSummary } from "./cart.ts";
 
 export const OIL_GST_PERCENT = 5;
+export const PRODUCT_GST_PERCENT = 5;
 /** Final customer charge once per order; applicable delivery GST is included. */
 export const DELIVERY_CHARGE_PAISE = 4900;
 const oilHsn: Record<string, string> = {
   groundnut: "1508", sesame: "1515", coconut: "1513",
   "wood-groundnut": "1508", "wood-sesame": "1515", "wood-coconut": "1513",
 };
-export const oilTaxNote = "Price includes 5% GST.";
+export const productTaxNote = "Listed price includes 5% GST.";
+/** @deprecated Kept for older consumers; the notice now applies to every product. */
+export const oilTaxNote = productTaxNote;
 export const deliveryNote = "₹49 delivery per order, including applicable delivery GST.";
 
 export function isEdibleOil(product: Pick<Product, "id">) {
   return Object.hasOwn(oilHsn, product.id);
 }
 
-export type CheckoutPricing = {
-  /** Version 1 snapshots added GST; version 2 prices already include it. */
-  version: 1 | 2;
-  priceIncludesGst?: boolean;
+type PricingAmounts = {
+  /** Gross catalogue product amount, including any GST already in listed prices. */
   subtotalPaise: number;
   oilSubtotalPaise: number;
   oilGstPercent: typeof OIL_GST_PERCENT;
@@ -26,28 +27,48 @@ export type CheckoutPricing = {
   deliveryPaise: number;
   deliveryGstIncludedPaise: number | null;
   totalPaise: number;
+};
+
+/** Historical snapshots retain their original oil-only tax treatment. */
+type LegacyCheckoutPricing = PricingAmounts & {
+  version: 1 | 2;
+  priceIncludesGst?: boolean;
   taxStatus: "oil_rates_verified" | "partially_configured";
   pendingTaxProductIds: string[];
 };
 
-/** Extract included oil GST for records; never add it to the owner's prices again. */
-export function getCheckoutPricing(summary: CartSummary): CheckoutPricing {
+export type CatalogueCheckoutPricing = PricingAmounts & {
+  version: 3;
+  priceIncludesGst: true;
+  productAmountPaise: number;
+  gstPercent: typeof PRODUCT_GST_PERCENT;
+  gstPaise: number;
+  /** Owner-configured pricing, not independent legal classification verification. */
+  taxStatus: "all_products_5_percent_included";
+  pendingTaxProductIds: string[];
+};
+
+export type CheckoutPricing = LegacyCheckoutPricing | CatalogueCheckoutPricing;
+
+/** Extract included GST for records; never add it to the owner's listed prices again. */
+export function getCheckoutPricing(summary: CartSummary): CatalogueCheckoutPricing {
   const oils = summary.lines.filter(({ product }) => isEdibleOil(product));
-  const pendingTaxProductIds = [...new Set(summary.lines
-    .filter(({ product }) => !isEdibleOil(product)).map(({ product }) => product.id))];
   const oilSubtotalPaise = oils.reduce((sum, line) => sum + line.lineTotalPaise, 0);
   const oilGstPaise = oils.reduce((sum, line) => sum + Math.round(line.lineTotalPaise * OIL_GST_PERCENT / (100 + OIL_GST_PERCENT)), 0);
+  const gstPaise = summary.lines.reduce((sum, line) =>
+    sum + Math.round(line.lineTotalPaise * PRODUCT_GST_PERCENT / (100 + PRODUCT_GST_PERCENT)), 0);
+  const productAmountPaise = summary.subtotalPaise - gstPaise;
   const deliveryPaise = summary.lines.length ? DELIVERY_CHARGE_PAISE : 0;
-  const taxStatus = pendingTaxProductIds.length ? "partially_configured" : "oil_rates_verified";
   return {
-    version: 2, priceIncludesGst: true, subtotalPaise: summary.subtotalPaise, oilSubtotalPaise,
+    version: 3, priceIncludesGst: true, subtotalPaise: summary.subtotalPaise, oilSubtotalPaise,
     oilGstPercent: OIL_GST_PERCENT, oilGstPaise, deliveryPaise,
-    // Supplier-arranged delivery follows the goods' GST treatment. Never add
-    // another tax on top of the owner's final ₹49 delivery charge.
-    deliveryGstIncludedPaise: taxStatus === "oil_rates_verified"
-      ? Math.round(deliveryPaise * OIL_GST_PERCENT / (100 + OIL_GST_PERCENT)) : null,
+    productAmountPaise, gstPercent: PRODUCT_GST_PERCENT, gstPaise,
+    // Owner-configured included-GST allocation for the final ₹49 delivery charge.
+    // Do not add another tax on top; legal classification still needs approval.
+    // This is separate from the product GST line shown at checkout.
+    deliveryGstIncludedPaise: Math.round(deliveryPaise * PRODUCT_GST_PERCENT / (100 + PRODUCT_GST_PERCENT)),
     totalPaise: summary.subtotalPaise + deliveryPaise,
-    taxStatus, pendingTaxProductIds,
+    taxStatus: "all_products_5_percent_included", pendingTaxProductIds: [],
   };
 }
 

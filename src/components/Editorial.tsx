@@ -1,12 +1,16 @@
-import { ArrowUpRight, ChevronDown, Leaf } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Instagram, Leaf } from "lucide-react";
+import Script from "next/script";
 import { KolamDivider } from "./Kolam";
 import { foodLabelReview } from "@/content/food-labels";
+
+const instagramProfile = "https://www.instagram.com/asal_organics_/";
+const instagramReel = "https://www.instagram.com/reel/Df9gDMqOagl/";
 
 const faqs = [
   { question: "Which pack sizes are available?", answer: "Use the pack selector on each product to see its sizes and prices." },
   { question: "How are pack prices calculated?", answer: "Prices are proportional to the listed litre or kilogram price and rounded up to a whole rupee." },
-  { question: "Can I place an order?", answer: "Real payments and delivery orders are not yet available. Sandbox payments are for testing only." },
-  { question: "What are the tax and delivery charges?", answer: "Listed prices already include GST. Oil prices include 5% GST; it is not added again at checkout. Delivery is ₹49 per order, including applicable delivery GST. Non-oil tax and delivery eligibility still need verification." },
+  { question: "How do I place an order?", answer: "Choose a pack, add it to your bag, enter your delivery details, and continue to secure checkout. Payment and delivery eligibility are confirmed before an order is placed." },
+  { question: "What are the tax and delivery charges?", answer: "Listed product prices include 5% GST, shown separately in the checkout breakdown and not added again. Delivery is ₹49 per order." },
   { question: "Where can I find product label details?", answer: `${foodLabelReview.notice} ${foodLabelReview.imageNotice}` },
   { question: "Are the products certified organic?", answer: foodLabelReview.brandNotice },
 ];
@@ -34,6 +38,24 @@ export function NammalvarStory({ onGuide }: { onGuide: () => void }) {
 export function Editorial() {
   return <>
     <KolamDivider className="editorial-divider" />
+    <section className="instagram-section" id="instagram" aria-labelledby="instagram-title">
+      <div className="instagram-inner section-wrap">
+        <div className="instagram-copy">
+          <p className="instagram-handle">@asal_organics_</p>
+          <h2 id="instagram-title">Asal, on Instagram</h2>
+          <p>Watch this reel, then follow along on Instagram.</p>
+          <a className="instagram-follow" href={instagramProfile} target="_blank" rel="noopener noreferrer">
+            <Instagram size={18} aria-hidden="true" /> Follow @asal_organics_ <ArrowUpRight size={17} aria-hidden="true" />
+          </a>
+        </div>
+        <div className="instagram-reel" role="region" aria-label="Asal Organics Instagram reel">
+          <blockquote className="instagram-media" data-instgrm-permalink={instagramReel} data-instgrm-version="14">
+            <a href={instagramReel} target="_blank" rel="noopener noreferrer">Watch this reel on Instagram</a>
+          </blockquote>
+        </div>
+      </div>
+      <Script src="https://www.instagram.com/embed.js" strategy="lazyOnload" />
+    </section>
     <section className="faq-section section-wrap" id="questions">
       <div className="faq-intro"><h2>Good to know</h2><span className="faq-leaf" aria-hidden="true"><Leaf size={54} strokeWidth={1} /></span></div>
       <div className="faq-list">{faqs.map(({ question, answer }) => <details key={question}><summary>{question}<ChevronDown size={19} /></summary><p>{answer}</p></details>)}</div>

@@ -100,7 +100,7 @@ test("the collection is distinct at initial render and linked with a crawlable a
   assert.match(storefront, /<h1 id="hero-title">\{isWoodOilsPage \? "Wood-pressed" : "Asal Iyarkai"\}/);
   assert.match(storefront, /<em>\{isWoodOilsPage \? "oils" : "Angadi"\}<\/em>/);
   assert.match(homeDescription, /Asaliyarkaiangadi/);
-  assert.match(storefront, /Store preview/);
+  assert.doesNotMatch(storefront, /Store preview/);
 });
 
 test("www is routed through the Worker and canonical redirects preserve paths", () => {

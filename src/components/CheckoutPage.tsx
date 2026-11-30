@@ -255,7 +255,7 @@ export function CheckoutPage() {
             <Link href="/cart" className="text-link back-to-bag"><ArrowLeft size={16} />Back to your bag</Link>
           </section> : <form ref={formRef} onSubmit={submit} noValidate className="checkout-form" aria-busy={pending}>
             <div className="checkout-section-heading"><span className="section-icon"><MapPin size={20} strokeWidth={1.5} /></span><div><h2>Contact &amp; delivery</h2><p>Enter your contact and delivery details.</p></div></div>
-            <p className="form-privacy">Review details stay in memory until you leave. In test mode we do not store a merchant order; in live mode delivery details are saved with your order. Opening Razorpay shares your name, email and phone with the payment provider. Use test details in preview.</p>
+            <p className="form-privacy">Review details are used to prepare checkout. Opening Razorpay shares your name, email and phone with the payment provider. Your order is confirmed only after payment is verified.</p>
             {error && <p className="form-error-banner" role="alert">{error}</p>}
             <fieldset disabled={pending}>
               <legend className="sr-only">Contact and delivery details</legend>
@@ -270,7 +270,7 @@ export function CheckoutPage() {
           <Link href="/cart" className="text-link summary-edit"><Pencil size={14} />Edit your bag</Link>
         </OrderSummary>
       </div>
-      <p className="commerce-reference">Asal checkout preview · No order is placed and no inventory is reserved.</p>
+      <p className="commerce-reference">No order is placed until payment verification succeeds, and inventory is not reserved before confirmation.</p>
     </>}
   </CommerceLayout>;
 }

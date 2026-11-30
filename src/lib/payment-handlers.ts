@@ -5,6 +5,7 @@ import { createPendingOrder, attachRazorpayOrder, getOrder, markPaid } from "./o
 import { paymentConfig, paymentDisabledResponse } from "./payment-config.ts";
 import { createRazorpayOrder, fetchRazorpayPayment, isValidPaymentAmount, validHmac } from "./razorpay.ts";
 import { readPaymentOrder, signPaymentOrder } from "./payment-order-token.ts";
+import { checkPaymentOrderRequest } from "./payment-request-limits.ts";
 
 const headers = { "Cache-Control": "no-store" };
 function json(body: unknown, status = 200) { return Response.json(body, { status, headers }); }
@@ -58,7 +59,7 @@ function failure(error: unknown) {
   return json({ error: "The payment service is unavailable. Please try again shortly." }, 500);
 }
 
-const dependencies = { paymentConfig, createPendingOrder, attachRazorpayOrder, getOrder, markPaid, createRazorpayOrder, fetchRazorpayPayment };
+const dependencies = { paymentConfig, createPendingOrder, attachRazorpayOrder, getOrder, markPaid, createRazorpayOrder, fetchRazorpayPayment, checkPaymentOrderRequest };
 
 export function createPaymentHandlers(deps = dependencies) {
   return {
@@ -71,13 +72,15 @@ export function createPaymentHandlers(deps = dependencies) {
         if ("currency" in body && body.currency !== "INR") throw new RequestError("Only INR payments are supported.");
         const result = prepareCheckoutReview(body);
         if (!result.ok) return json(result, 422);
-        if (config.mode === "live" && result.review.pricing.taxStatus !== "oil_rates_verified") {
-          throw new RequestError("Tax details for one or more products still need verification.", 503);
+        if (config.mode === "live" && result.review.pricing.taxStatus !== "all_products_5_percent_included") {
+          throw new RequestError("The product tax breakdown is not configured.", 503);
         }
         const amount = result.review.pricing.totalPaise;
         if (!isValidPaymentAmount(amount)) throw new RequestError("Amount must be at least 100 paise.");
         // Browser prices/totals are never used to charge the customer.
         if ("amount" in body && body.amount !== amount) throw new RequestError("The amount does not match your bag.");
+        const limited = await deps.checkPaymentOrderRequest(request);
+        if (limited) return limited;
         const receipt = `asal_${crypto.randomUUID().replaceAll("-", "").slice(0, 30)}`;
         // Sandbox orders are never fulfilled and do not store customer data.
         const merchantOrder = config.mode === "live" ? await deps.createPendingOrder(result.review, receipt) : null;

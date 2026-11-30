@@ -12,8 +12,11 @@ test("compact cards keep pack selection, details, Tamil names and accessible pur
   assert.match(card, /<h3><Link href=\{productPath\(product\)\}[^>]*>\{product.name\}<\/Link><\/h3>/);
   assert.match(card, /lang="ta">\{product.tamilName\}/);
   assert.match(card, /aria-label=\{`\$\{product.name\} pack size`\}/);
+  assert.match(card, /getLowestPriceProductVariant\(product.id\)/);
   assert.match(card, /disabled=\{!ready \|\| !variant\}/);
-  assert.match(card, /addItem\(product.id, variant\?\.id\)/);
+  assert.match(card, /addItem\(product.id, variant\?\.id, quantity\)/);
+  assert.match(card, /useState\(1\)/);
+  assert.match(card, /<QuantityStepper label=\{product.name\} value=\{quantity\} onChange=\{setQuantity\} \/>/);
   assert.doesNotMatch(card, /explore-button|product-bottom/);
 });
 
@@ -24,6 +27,7 @@ test("compact grid uses bounded desktop cards, two mobile columns and shallow im
   assert.match(css, /\.product-media \{[^}]*aspect-ratio: 16 \/ 9/);
   assert.match(css, /@media \(max-width: 700px\)[\s\S]*\.product-grid \{[^}]*repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(heritage, /\.product-purchase \.product-add \{[^}]*min-height: 44px/);
+  assert.match(heritage, /\.quantity-stepper > button:disabled/);
   assert.match(heritage, /\.product-card \.save-button \{ width: 44px; height: 44px; \}/);
   assert.doesNotMatch(heritage, /\.product-info \{ padding: 22px; \}|\.product-info h3 \{ font-size: 1\.6rem/);
 });
@@ -37,4 +41,14 @@ test("catalogue FAQ describes available proportional pack prices", () => {
   assert.match(editorial, /Use the pack selector on each product to see its sizes and prices/);
   assert.match(editorial, /Prices are proportional to the listed litre or kilogram price and rounded up to a whole rupee/);
   assert.doesNotMatch(editorial, /Only the previously priced|Prices for the additional sizes are still being confirmed/);
+});
+
+test("Instagram reel and profile appear immediately before Good to know", () => {
+  const editorial = source("src/components/Editorial.tsx");
+  const reel = editorial.indexOf("id=\"instagram\"");
+  const faq = editorial.indexOf("className=\"faq-section section-wrap\"");
+  assert.ok(reel > -1 && faq > reel);
+  assert.match(editorial, /https:\/\/www\.instagram\.com\/asal_organics_\//);
+  assert.match(editorial, /https:\/\/www\.instagram\.com\/reel\/Df9gDMqOagl\//);
+  assert.match(editorial, /instagram\.com\/embed\.js/);
 });

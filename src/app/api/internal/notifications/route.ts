@@ -1,8 +1,8 @@
 import { adminJson, adminFailure } from "@/lib/admin-auth";
-import { requireNotificationCron, processNotifications } from "@/lib/order-notifications";
+import { requireNotificationCron, processAllNotifications } from "@/lib/order-notifications";
 export async function POST(request: Request) {
   try {
     requireNotificationCron(request);
-    return adminJson(await processNotifications());
+    return adminJson(await processAllNotifications());
   } catch (error) { return adminFailure(error); }
 }

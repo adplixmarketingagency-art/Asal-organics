@@ -9,11 +9,13 @@ export type AdminOrder = {
   id: string; receipt: string; status: string; fulfillmentStatus: FulfillmentStatus;
   amountPaise: number; currency: string; customerName: string; city: string;
   createdAt: string; updatedAt: string; notificationStatus: string | null;
+  customerNotificationStatus: string | null;
   orderKind: "standard" | "custom";
 };
 export type NotificationRecord = {
   id: string; status: string; attempts: number; lastError: string | null;
   nextAttemptAt: string; sentAt: string | null; firstAttemptAt: string | null;
+  providerMessageId?: string | null;
 };
 export type AdminOrderDetail = AdminOrder & {
   customer: CheckoutDetails;
@@ -22,6 +24,7 @@ export type AdminOrderDetail = AdminOrder & {
   items: { productId: string; variantId?: string; name: string; size?: string; quantity: number; unitPricePaise: number }[];
   paymentId: string | null; razorpayOrderId: string | null;
   notification: NotificationRecord | null;
+  customerNotification: NotificationRecord | null;
   history: { id: string; fromStatus: string; toStatus: string; actor: string; createdAt: string }[];
 };
 export type OrdersResult = {

@@ -27,13 +27,14 @@ test("food names identify the powder, flour and rice already described in Tamil"
 
 test("product warning blocks are removed without approving live sales or changing review status", () => {
   assert.equal(foodLabelReview.readyForSale, false);
-  assert.match(foodLabelReview.notice, /awaiting verification.*ordering remains unavailable/);
+  assert.match(foodLabelReview.notice, /being finalized for launch.*before checkout is enabled/);
   for (const required of ["Ingredients", "allergens", "nutrition", "vegetarian/non-vegetarian", "FSSAI", "consumer-care", "storage", "where applicable"]) {
     assert.ok(foodLabelReview.pendingDetails.includes(required), required);
   }
   assert.match(foodLabelReview.pendingDetails, /No allergen-free status is claimed/);
   assert.match(foodLabelReview.imageNotice, /Packaging claims remain under review/);
   assert.match(foodLabelReview.brandNotice, /certification has not been verified/);
+  assert.doesNotMatch(foodLabelReview.brandNotice, /preview catalogue/);
   for (const file of ["src/app/products/[id]/page.tsx", "src/components/StorefrontDialogs.tsx"]) {
     assert.doesNotMatch(source(file), /ProductLabelNotice/);
   }
@@ -42,14 +43,18 @@ test("product warning blocks are removed without approving live sales or changin
   assert.doesNotMatch(source("src/components/BrandWordmark.tsx"), /®|brand-registration/);
 });
 
-test("quick view keeps shopping actions and oil GST but not the repeated preview warning", () => {
-  const popup = source("src/components/StorefrontDialogs.tsx").split('if (dialog.type === "product") {')[1]
+test("quick view keeps shopping actions and GST notice but not the repeated preview warning", () => {
+  const dialogs = source("src/components/StorefrontDialogs.tsx");
+  const popup = dialogs.split('if (dialog.type === "product") {')[1]
     .split('return <Modal title={dialog.type === "search"')[0];
   assert.doesNotMatch(popup, /preview-notice|You can prepare your bag and review checkout|Sandbox checkout may be enabled for testing/);
   assert.match(popup, /Full product details/);
-  assert.match(popup, /Add \$\{variant.size\} to bag/);
+  assert.match(dialogs, /getLowestPriceProductVariant\(dialog.product.id\)/);
+  assert.match(popup, /<QuantityStepper label=\{product.name\} value=\{quantity\} onChange=\{setQuantity\} \/>/);
+  assert.match(popup, /addItem\(product.id, variant\?\.id, quantity\)/);
+  assert.match(popup, /Add \$\{quantity > 1 \? `\$\{quantity\} × ` : ""\}\$\{variant.size\} to bag/);
   assert.match(popup, /Save to your favourites/);
-  assert.match(popup, /oilTaxNote/);
+  assert.match(popup, /productTaxNote/);
 });
 
 test("existing bottle images remain available while the owner prepares replacements", () => {

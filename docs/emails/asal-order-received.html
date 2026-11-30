@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Order received — Asal Iyarkai Angadi</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f2f1eb;color:#153e35;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;">
+  <div style="display:none;font-size:1px;line-height:1px;color:#f2f1eb;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
+    {% if params.isSample %}Sample Asal confirmation email. No real order or payment.{% else %}Thank you. Your payment has been received for order {{ params.receipt }}.{% endif %}
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#f2f1eb;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;background-color:#fffdf8;">
+          <tr>
+            <td style="padding:0;background-color:#153e35;">
+              <img src="https://asaliyarkaiangadi.in/images/asal-social.png"
+                alt="Asal Iyarkai Angadi — Oils &amp; traditional foods"
+                width="600" height="315"
+                style="display:block;width:100%;max-width:600px;height:auto;border:0;color:#fffdf8;font-size:18px;line-height:1.5;">
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 24px 24px;">
+              {% if params.isSample %}
+              <p style="margin:0 0 20px;padding:14px;background-color:#f0f2e9;font-size:14px;line-height:1.7;"><strong>SAMPLE EMAIL</strong><br>No real order was placed and no payment was taken. All order details below are fictional preview data.</p>
+              {% endif %}
+              <p style="margin:0 0 10px;font-size:12px;line-height:1.5;letter-spacing:1.6px;font-weight:bold;color:#80612c;">THANK YOU FOR YOUR ORDER</p>
+              <h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:32px;line-height:1.2;font-weight:normal;color:#153e35;">Order received</h1>
+              <p style="margin:0 0 12px;font-size:16px;line-height:1.7;">Hello {{ params.customer.fullName }},</p>
+              {% if params.isSample %}
+              <p style="margin:0;font-size:16px;line-height:1.7;color:#40564e;">This is a preview of the confirmation email customers will receive after a verified payment. The following items, amounts and delivery details are examples only.</p>
+              {% else %}
+              <p style="margin:0;font-size:16px;line-height:1.7;color:#40564e;">Thank you for choosing Asal Iyarkai Angadi. Your payment has been received and your order is recorded. Here are the details for your reference.</p>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 24px 28px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#f0f2e9;">
+                <tr>
+                  <td style="padding:16px 18px;font-size:14px;line-height:1.8;overflow-wrap:anywhere;">
+                    <strong>Order number</strong><br>{{ params.receipt }}<br>
+                    <span style="color:#52645c;">{{ params.orderDate }} · IST</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 24px 24px;">
+              <h2 style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.4;font-weight:normal;">Your order</h2>
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" aria-label="Ordered items and amounts" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.6;">
+                <thead>
+                  <tr>
+                    <th scope="col" width="70%" align="left" style="width:70%;padding:10px 12px 10px 0;border-bottom:1px solid #d8dccf;font-weight:bold;">Item</th>
+                    <th scope="col" width="30%" align="right" style="width:30%;padding:10px 0;border-bottom:1px solid #d8dccf;font-weight:bold;">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in params.items %}
+                  <tr>
+                    <td style="padding:14px 12px 14px 0;border-bottom:1px solid #e4e7dd;vertical-align:top;overflow-wrap:anywhere;">
+                      <strong>{{ item.name }}</strong><br>
+                      <span style="color:#52645c;">{{ item.size }} · Quantity {{ item.quantity }}</span>
+                    </td>
+                    <td align="right" style="padding:14px 0;border-bottom:1px solid #e4e7dd;vertical-align:top;overflow-wrap:anywhere;">{{ item.lineTotal }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.6;">
+                <tr>
+                  <td style="padding:14px 12px 6px 0;">Items subtotal</td>
+                  <td align="right" style="padding:14px 0 6px;">{{ params.itemsSubtotal }}</td>
+                </tr>
+                {% if params.showOilGst %}
+                <tr>
+                  <td style="padding:6px 12px 6px 0;color:#52645c;">{{ params.oilGstLabel }}</td>
+                  <td align="right" style="padding:6px 0;color:#52645c;">{{ params.oilGst }}</td>
+                </tr>
+                {% endif %}
+                <tr>
+                  <td style="padding:6px 12px 16px 0;">Delivery</td>
+                  <td align="right" style="padding:6px 0 16px;">{{ params.deliveryTotal }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:16px 12px 8px 0;border-top:2px solid #a47b31;font-size:18px;"><strong>{% if params.isSample %}Total (sample){% else %}Total paid{% endif %}</strong></td>
+                  <td align="right" style="padding:16px 0 8px;border-top:2px solid #a47b31;font-size:18px;"><strong>{{ params.orderTotal }}</strong></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 24px 28px;">
+              <h2 style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.4;font-weight:normal;">Delivery details</h2>
+              <address style="margin:0;font-style:normal;font-size:15px;line-height:1.8;overflow-wrap:anywhere;">
+                <strong>{{ params.customer.fullName }}</strong><br>
+                {{ params.customer.address }}<br>
+                {% if params.customer.apartment %}{{ params.customer.apartment }}<br>{% endif %}
+                {{ params.customer.city }}, {{ params.customer.state }} {{ params.customer.pincode }}<br>
+                India
+              </address>
+              <p style="margin:14px 0 0;font-size:14px;line-height:1.8;color:#52645c;overflow-wrap:anywhere;">
+                Phone: +91 {{ params.customer.phone }}<br>
+                Email: {{ params.customer.email }}
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 24px;border-top:1px solid #d8dccf;background-color:#f0f2e9;">
+              {% if params.isSample %}
+              <p style="margin:0 0 10px;font-size:13px;line-height:1.7;color:#52645c;">This sample is for design and delivery testing only. It is not a real order confirmation, payment receipt, dispatch confirmation or tax invoice.</p>
+              {% else %}
+              <p style="margin:0 0 10px;font-size:13px;line-height:1.7;color:#52645c;">Please keep this email for your records. It confirms that your order and payment were received; it is not a dispatch confirmation or a tax invoice.</p>
+              {% endif %}
+              <p style="margin:0;font-size:13px;line-height:1.7;">
+                <strong>Asal Iyarkai Angadi</strong><br>
+                <a href="https://asaliyarkaiangadi.in" style="color:#153e35;text-decoration:underline;">asaliyarkaiangadi.in</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+        <!--[if mso]></td></tr></table><![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

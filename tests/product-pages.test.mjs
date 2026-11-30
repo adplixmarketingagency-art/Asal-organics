@@ -15,7 +15,8 @@ test("each catalogue product has a unique stable URL and accurate description", 
     const description = productDescription(product);
     assert.ok(description.includes(product.name));
     assert.ok(description.includes(siteName));
-    assert.match(description, /Store preview/);
+    assert.match(description, /Browse pack sizes and listed prices/);
+    assert.doesNotMatch(description, /Store preview/);
     assert.doesNotMatch(description, /InStock|free shipping|certified|buy now/i);
     if (!productVariantsFor(product).length) assert.match(description, /prices awaiting confirmation/);
     const metadata = publicPageMetadata(`${product.name} | ${siteName}`, description, productPath(product));
@@ -50,7 +51,8 @@ test("product pages prerender catalogue data and reject unknown product IDs", ()
   assert.match(page, /lang="ta">\{product.tamilName\}/);
   assert.match(page, /<table/);
   assert.match(page, /variants\.map/);
-  assert.match(page, /Store preview · Online ordering is not yet available/);
+  assert.match(page, /Choose your pack · Add it to your bag · Continue to checkout/);
+  assert.doesNotMatch(page, /Store preview|Online ordering is not yet available/);
   assert.doesNotMatch(page, /ProductLabelNotice|Real payments and delivery orders are not yet available/);
   assert.match(page, /serializeJsonLd\(productBreadcrumbs\(product\)\)/);
   assert.doesNotMatch(page, /"use client"|Offer|InStock|aggregateRating/);
@@ -58,9 +60,10 @@ test("product pages prerender catalogue data and reject unknown product IDs", ()
 
 test("product purchase preserves variant IDs and blocks unconfirmed packs", () => {
   const purchase = source("src/components/ProductPurchase.tsx");
-  assert.match(purchase, /getProductVariant\(product.id/);
+  assert.match(purchase, /getLowestPriceProductVariant\(product.id\)/);
   assert.match(purchase, /disabled=\{!ready \|\| !variant\}/);
-  assert.match(purchase, /addItem\(product.id, variant\?\.id\)/);
+  assert.match(purchase, /addItem\(product.id, variant\?\.id, quantity\)/);
+  assert.match(purchase, /<QuantityStepper label=\{product.name\} value=\{quantity\} onChange=\{setQuantity\} \/>/);
   assert.match(purchase, /Price pending/);
   assert.match(purchase, /<noscript>/);
 });

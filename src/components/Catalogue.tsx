@@ -114,7 +114,7 @@ export function Catalogue({ saved, onSave, onExplore, category, filterCategory, 
           </div>
         </section>)}
       </div> : <div className="empty-state"><Sprout size={36} strokeWidth={1.2} /><h3>{filterCategory === "saved" && saved.length === 0 ? "No saved favourites" : "No matching products"}</h3><p>{filterCategory === "saved" && saved.length === 0 ? "Tap the heart on any product to save it here for later." : "No products match these filters. Try a different search or price."}</p><button className="button button-green" onClick={reset}>View all products <ArrowRight size={17} /></button></div>}
-      <p className="catalogue-note">Filters and sorting use the base pack price. Real payments and delivery orders are not yet available.</p>
+      <p className="catalogue-note">Filters and sorting use the base pack price. Delivery and payment availability are confirmed at checkout.</p>
     </section>
   );
 }

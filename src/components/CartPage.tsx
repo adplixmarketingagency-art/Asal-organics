@@ -22,7 +22,7 @@ export function CartPage() {
           <p className="payment-caption">Delivery details first. No payment required.</p>
         </OrderSummary>
       </div>
-      <p className="commerce-reference">Real payments and delivery orders are not yet available. Sandbox checkout is for testing only.</p>
+      <p className="commerce-reference">Delivery details are required before secure payment. Payment and delivery availability are confirmed at checkout.</p>
     </>}
   </CommerceLayout>;
 }

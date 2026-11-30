@@ -33,14 +33,18 @@ export function validateCheckoutDetails(value: unknown): { details: CheckoutDeta
     key, typeof input[key] === "string" ? input[key].trim() : "",
   ])) as CheckoutDetails;
   const errors: CheckoutErrors = {};
-  if (details.fullName.length < 2 || details.fullName.length > 100) errors.fullName = "Enter your full name (2–100 characters).";
-  if (details.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)) errors.email = "Enter a valid email address.";
+  // Saved customer details must also be valid receipt parameters. Reject
+  // unsupported characters before taking payment, rather than quarantining
+  // the acknowledgement only after a successful charge.
+  const hasControlCharacters = (text: string) => /[\u0000-\u001f\u007f]/.test(text);
+  if (details.fullName.length < 2 || details.fullName.length > 100 || hasControlCharacters(details.fullName)) errors.fullName = "Enter your full name (2–100 characters).";
+  if (details.email.length > 254 || hasControlCharacters(details.email) || !/^[^\s@<>,;"\\]+@[^\s@<>,;"\\]+\.[^\s@<>,;"\\]+$/.test(details.email)) errors.email = "Enter a valid email address.";
   const phone = details.phone.replace(/[\s()-]/g, "").replace(/^(?:\+91|0091)/, "");
   if (!/^[6-9]\d{9}$/.test(phone)) errors.phone = "Enter a valid 10-digit Indian mobile number.";
   else details.phone = phone;
-  if (details.address.length < 5 || details.address.length > 200) errors.address = "Enter your house number and street (5–200 characters).";
-  if (details.apartment.length > 100) errors.apartment = "Keep the apartment or landmark under 100 characters.";
-  if (details.city.length < 2 || details.city.length > 100) errors.city = "Enter your city (2–100 characters).";
+  if (details.address.length < 5 || details.address.length > 200 || hasControlCharacters(details.address)) errors.address = "Enter your house number and street (5–200 characters).";
+  if (details.apartment.length > 100 || hasControlCharacters(details.apartment)) errors.apartment = "Keep the apartment or landmark under 100 characters.";
+  if (details.city.length < 2 || details.city.length > 100 || hasControlCharacters(details.city)) errors.city = "Enter your city (2–100 characters).";
   if (!(INDIAN_STATES as readonly string[]).includes(details.state)) errors.state = "Choose a state or union territory.";
   if (!/^[1-9]\d{5}$/.test(details.pincode)) errors.pincode = "Enter a valid 6-digit Indian PIN code.";
   if (details.country !== "IN") errors.country = "Only Indian addresses are supported at this stage.";

@@ -27,6 +27,21 @@ test("delivery validation reports each malformed field", () => {
   assert.equal(Object.keys(validateCheckoutDetails(null).errors).length, 8);
 });
 
+test("checkout rejects customer characters that cannot be used in a saved receipt", () => {
+  for (const field of ["fullName", "address", "apartment", "city"]) {
+    for (const control of ["\u0000", "\t", "\n", "\r", "\u001f", "\u007f"]) {
+      const invalidCustomer = { ...customer, [field]: `Example${control}Value` };
+      assert.ok(validateCheckoutDetails(invalidCustomer).errors[field], `${field}: ${JSON.stringify(control)}`);
+      assert.equal(prepareCheckoutReview({ ...payload, customer: invalidCustomer }).ok, false);
+    }
+  }
+  for (const email of ["a<b@example.com", "a>b@example.com", "a,b@example.com", "a;b@example.com",
+    'a"b@example.com', "a\\b@example.com", "a\u0001b@example.com", "ab@exam\u007fple.com"]) {
+    assert.ok(validateCheckoutDetails({ ...customer, email }).errors.email, email);
+    assert.equal(prepareCheckoutReview({ ...payload, customer: { ...customer, email } }).ok, false);
+  }
+});
+
 test("checkout ignores forged prices and does not claim payment, order creation or delivery", () => {
   const result = prepareCheckoutReview({
     ...payload, subtotalPaise: 1, currency: "USD", paid: true,
@@ -37,9 +52,11 @@ test("checkout ignores forged prices and does not claim payment, order creation 
   assert.equal(result.review.currency, "INR");
   assert.deepEqual(result.review.payment, { provider: "razorpay", enabled: false });
   assert.equal(result.review.pricing.oilGstPaise, 7333);
+  assert.equal(result.review.pricing.productAmountPaise + result.review.pricing.gstPaise, 154000);
+  assert.equal(result.review.pricing.gstPaise, 7333);
   assert.equal(result.review.pricing.deliveryPaise, 4900);
   assert.equal(result.review.pricing.totalPaise, 158900);
-  assert.equal(result.review.pricing.taxStatus, "oil_rates_verified");
+  assert.equal(result.review.pricing.taxStatus, "all_products_5_percent_included");
   assert.equal("orderId" in result.review, false);
 });
 

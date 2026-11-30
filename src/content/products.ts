@@ -108,6 +108,16 @@ export function getProductVariant(productId: string, variantId?: unknown) {
   return productVariants.find((variant) => variant.productId === productId && variant.id === variantId);
 }
 
+/** The storefront starts with the smallest, lowest-priced confirmed pack. */
+export function getLowestPriceProductVariant(productId: string): ProductVariant | undefined {
+  const product = products.find((item) => item.id === productId);
+  const variants = product ? productVariantsFor(product) : [];
+  return variants.reduce<ProductVariant | undefined>(
+    (lowest, variant) => !lowest || variant.price < lowest.price ? variant : lowest,
+    undefined,
+  );
+}
+
 export const catalogueMaxPrice = Math.max(...products.map((product) => product.price));
 export const catalogueMinPrice = Math.min(...products.map((product) => product.price));
 

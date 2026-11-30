@@ -91,7 +91,7 @@ test("visible AI-image labels are absent across all shopping surfaces", () => {
   // The owner's visual cleanup must not remove buying guidance.
   const catalogue = source("src/components/Catalogue.tsx");
   assert.doesNotMatch(catalogue, /Ragi and Bajra prices are pending/);
-  assert.match(catalogue, /Real payments and delivery orders are not yet available/);
+  assert.match(catalogue, /Delivery and payment availability are confirmed at checkout/);
 });
 
 test("heritage images are decorative section backgrounds, never gallery or product-grid items", () => {

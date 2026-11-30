@@ -15,7 +15,8 @@ test("category headings show names and pack sizes without repetitive description
   assert.doesNotMatch(catalogue, /category-description|group\.description|to discover/);
   assert.match(catalogue, /<h2 id="collection-title">Shop by category<\/h2>/);
   assert.match(catalogue, /Pack sizes: \{categoryPackSizes\[group.id\]/);
-  assert.match(catalogue, /Real payments and delivery orders are not yet available/);
+  assert.match(catalogue, /Delivery and payment availability are confirmed at checkout/);
+  assert.doesNotMatch(catalogue, /Real payments and delivery orders are not yet available|Sandbox checkout is for testing only/);
 });
 
 test("storefront keeps its identity and navigation without slogan blocks", () => {
@@ -26,7 +27,7 @@ test("storefront keeps its identity and navigation without slogan blocks", () =>
   assert.match(storefront, /அசல் இயற்கை அங்காடி/);
   assert.match(storefront, /Ordering & delivery/);
   assert.match(storefront, /href="\/credits">Image credits/);
-  assert.match(storefront, /Store preview/);
+  assert.doesNotMatch(storefront, /Store preview/);
 });
 
 test("editorial copy stays factual and keeps pricing and ordering guidance", () => {
@@ -36,7 +37,8 @@ test("editorial copy stays factual and keeps pricing and ordering guidance", () 
   assert.match(editorial, /natural-farming advocate/);
   assert.match(editorial, /not an endorsement or affiliation/);
   assert.match(editorial, /rounded up to a whole rupee/);
-  assert.match(editorial, /Real payments and delivery orders are not yet available/);
+  assert.match(editorial, /Payment and delivery eligibility are confirmed before an order is placed/);
+  assert.doesNotMatch(editorial, /Real payments and delivery orders are not yet available|Sandbox payments are for testing only/);
 });
 
 test("shopping dialogs and checkout use functional headings instead of filler", () => {
@@ -44,7 +46,8 @@ test("shopping dialogs and checkout use functional headings instead of filler", 
   assert.doesNotMatch(dialogs, /A LITTLE DISCOVERY|A place for every essential|A little goodness|A simpler kind|BACK TO WHAT|YOUR EVERYDAY ESSENTIALS/);
   assert.match(dialogs, /<h2>Search products<\/h2>/);
   assert.match(dialogs, /<h2>Shop by category<\/h2>/);
-  assert.match(dialogs, /Real payments and delivery orders are not yet available/);
+  assert.match(dialogs, /Payment and delivery eligibility are confirmed before an order is placed/);
+  assert.doesNotMatch(dialogs, /Real payments and delivery orders are not yet available|Sandbox checkout is for testing only/);
   const commerce = source("src/components/CommerceLayout.tsx");
   assert.doesNotMatch(commerce, /announcement-bar|goodness|uncomplicated|everyday essentials|summary-footnote/);
   assert.match(commerce, /<h1>Your bag is empty<\/h1>/);
@@ -54,10 +57,12 @@ test("shopping dialogs and checkout use functional headings instead of filler", 
   const cart = source("src/components/CartPage.tsx");
   assert.match(cart, /<h1>Your bag<\/h1>/);
   assert.doesNotMatch(cart, /goodness|A few good things/);
+  assert.doesNotMatch(cart, /Real payments and delivery orders are not yet available|Sandbox checkout is for testing only/);
   const checkout = source("src/components/CheckoutPage.tsx");
   assert.doesNotMatch(checkout, /One last|A little closer|everyday essentials|Where’s home|Details, checked/);
   assert.match(checkout, /Review your order/);
   assert.match(checkout, /Contact &amp; delivery/);
+  assert.doesNotMatch(checkout, /Asal checkout preview|Use test details in preview/);
   const product = source("src/app/products/[id]/page.tsx");
   assert.doesNotMatch(product, /product-page-intro/);
   assert.doesNotMatch(product, /ProductLabelNotice|Real payments and delivery orders are not yet available/);

@@ -1,7 +1,7 @@
 import "server-only";
 import { requireAdmin, readAdminBody, adminJson, adminFailure, AdminError } from "./admin-auth.ts";
 import { listAdminOrders, getAdminOrder, updateFulfillment, orderQuery, validOrderId } from "./admin-orders.ts";
-import { notificationReadiness, retryNotification, processNotifications } from "./order-notifications.ts";
+import { notificationReadiness, retryNotification, processAllNotifications as processNotifications } from "./order-notifications.ts";
 
 const dependencies = { requireAdmin, listAdminOrders, getAdminOrder, updateFulfillment, notificationReadiness, retryNotification, processNotifications };
 export function createAdminHandlers(deps = dependencies) {

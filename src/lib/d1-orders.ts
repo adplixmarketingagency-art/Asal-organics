@@ -11,7 +11,8 @@ const columns = `o.id, o.receipt, o.status, o.fulfillment_status AS fulfillmentS
   o.order_kind AS orderKind,
   o.amount_paise AS amountPaise, o.currency, json_extract(o.customer,'$.fullName') AS customerName,
   json_extract(o.customer,'$.city') AS city, o.created_at AS createdAt, o.updated_at AS updatedAt,
-  n.status AS notificationStatus`;
+  n.status AS notificationStatus,
+  (SELECT c.status FROM asal_notification_outbox c WHERE c.order_id=o.id AND c.kind='customer_order_paid') AS customerNotificationStatus`;
 const join = `FROM asal_orders o LEFT JOIN asal_notification_outbox n ON n.order_id=o.id AND n.kind='seller_order_paid'`;
 const storedColumns = `id, receipt, razorpay_order_id AS razorpayOrderId, status, amount_paise AS amountPaise,
   currency, customer, items, pricing, payment_id AS paymentId`;
@@ -63,7 +64,8 @@ export async function listAdminOrders({ filter, page, search }: { filter: OrderF
     count(*) FILTER (WHERE o.status='paid') AS paid,
     count(*) FILTER (WHERE o.status='paid' AND o.fulfillment_status='unfulfilled') AS unfulfilled,
     count(*) FILTER (WHERE o.status='paid' AND o.fulfillment_status='shipped') AS shipped,
-    count(*) FILTER (WHERE n.status IN ('failed','needs_review')) AS notificationIssues ${join}`).first<OrdersResult["summary"]>())!;
+    count(*) FILTER (WHERE n.status IN ('failed','needs_review') OR EXISTS
+      (SELECT 1 FROM asal_notification_outbox c WHERE c.order_id=o.id AND c.kind='customer_order_paid' AND c.status IN ('failed','needs_review'))) AS notificationIssues ${join}`).first<OrdersResult["summary"]>())!;
   return { orders: orders.results, total, summary, page, pageSize: 20 };
 }
 export async function getAdminOrder(id: string): Promise<AdminOrderDetail | null> {
@@ -71,15 +73,19 @@ export async function getAdminOrder(id: string): Promise<AdminOrderDetail | null
   const row = await db.prepare(`SELECT ${columns},o.customer,o.items,o.pricing,o.custom_recipe AS customRecipe,
     o.payment_id AS paymentId,o.razorpay_order_id AS razorpayOrderId,
     CASE WHEN n.id IS NULL THEN NULL ELSE json_object('id',n.id,'status',n.status,'attempts',n.attempts,
-      'lastError',n.last_error,'nextAttemptAt',n.next_attempt_at,'sentAt',n.sent_at,'firstAttemptAt',n.first_attempt_at) END AS notification
-    ${join} WHERE o.id=?`).bind(id).first<Omit<AdminOrderDetail, "customer" | "items" | "pricing" | "customRecipe" | "notification" | "history"> & { customer: string; items: string; pricing: string | null; customRecipe: string | null; notification: string | null }>();
+      'lastError',n.last_error,'nextAttemptAt',n.next_attempt_at,'sentAt',n.sent_at,'firstAttemptAt',n.first_attempt_at) END AS notification,
+    (SELECT json_object('id',c.id,'status',c.status,'attempts',c.attempts,'lastError',c.last_error,
+      'nextAttemptAt',c.next_attempt_at,'sentAt',c.sent_at,'firstAttemptAt',c.first_attempt_at,'providerMessageId',c.provider_message_id)
+      FROM asal_notification_outbox c WHERE c.order_id=o.id AND c.kind='customer_order_paid') AS customerNotification
+    ${join} WHERE o.id=?`).bind(id).first<Omit<AdminOrderDetail, "customer" | "items" | "pricing" | "customRecipe" | "notification" | "customerNotification" | "history"> & { customer: string; items: string; pricing: string | null; customRecipe: string | null; notification: string | null; customerNotification: string | null }>();
   if (!row) return null;
   const history = await db.prepare(`SELECT id,from_status AS fromStatus,to_status AS toStatus,actor,created_at AS createdAt
     FROM asal_fulfillment_events WHERE order_id=? ORDER BY created_at DESC LIMIT 30`).bind(id).all<AdminOrderDetail["history"][number]>();
   return { ...row, customer: JSON.parse(row.customer), items: JSON.parse(row.items),
     pricing: row.pricing ? JSON.parse(row.pricing) as CheckoutPricing : null,
     customRecipe: row.customRecipe ? JSON.parse(row.customRecipe) : null,
-    notification: row.notification ? JSON.parse(row.notification) : null, history: history.results };
+    notification: row.notification ? JSON.parse(row.notification) : null,
+    customerNotification: row.customerNotification ? JSON.parse(row.customerNotification) : null, history: history.results };
 }
 export async function updateFulfillment(id: string, from: string, to: string, actor: string) {
   // The audit trigger runs atomically only for the winning compare-and-swap.

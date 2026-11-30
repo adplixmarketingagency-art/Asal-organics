@@ -7,8 +7,8 @@
  */
 export const foodLabelReview = {
   readyForSale: false,
-  notice: "Label details are awaiting verification. Online ordering remains unavailable.",
+  notice: "Product label details are being finalized for launch and will be shown before checkout is enabled.",
   pendingDetails: "Ingredients, allergens, nutrition, vegetarian/non-vegetarian status, manufacturer or packer details, FSSAI licence, consumer-care details and storage directions need verification where applicable. No allergen-free status is claimed.",
   imageNotice: "Product images do not replace verified label information. Packaging claims remain under review.",
-  brandNotice: "Asal Organics is our brand name. Product-specific organic certification has not been verified for this preview catalogue.",
+  brandNotice: "Asal Organics is our brand name. Product-specific organic certification has not been verified for the current catalogue.",
 };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { products, productCategories, categoryPackSizes, productPackSizes, productVariantsFor, productVariants, getProductVariant, selectProducts, groupProducts, formatPrice, canAddToBag, quantityLabel, catalogueMaxPrice } from "../src/content/products.ts";
+import { products, productCategories, categoryPackSizes, productPackSizes, productVariantsFor, productVariants, getProductVariant, getLowestPriceProductVariant, selectProducts, groupProducts, formatPrice, canAddToBag, quantityLabel, catalogueMaxPrice } from "../src/content/products.ts";
 
 const expected = [
   ["groundnut", "Groundnut Oil", 420, "1 Litre", "oils"],
@@ -72,6 +72,18 @@ test("Ragi and Bajra use the owner's confirmed kilogram prices and offer 500 g p
   assert.equal(getProductVariant("ragi", "ragi:500g").price, 48);
   assert.equal(getProductVariant("bajra", "bajra:500g").price, 37);
   assert.equal(products.filter(canAddToBag).length, 20);
+});
+
+test("storefront product defaults use the lowest-priced available pack", () => {
+  for (const product of products) {
+    const variants = productVariantsFor(product);
+    const lowest = getLowestPriceProductVariant(product.id);
+    assert.ok(lowest, product.id);
+    assert.equal(lowest.price, Math.min(...variants.map(({ price }) => price)), product.id);
+  }
+  assert.equal(getLowestPriceProductVariant("paneer").size, "200 g");
+  assert.equal(getLowestPriceProductVariant("sesame").size, "500 ml");
+  assert.equal(getLowestPriceProductVariant("unknown"), undefined);
 });
 
 test("Millets remains the bilingual category for Ragi Flour and Bajra Flour", () => {

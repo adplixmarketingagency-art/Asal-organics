@@ -9,7 +9,7 @@ export function productDescription(product: Product) {
   const packs = variants.length
     ? `Compare ${variants.map((pack) => pack.size).join(", ")} pack prices.`
     : "500 g and 1 kg pack prices awaiting confirmation.";
-  return `${product.name} at ${siteName}. ${packs} Store preview.`;
+  return `${product.name} at ${siteName}. ${packs} Browse pack sizes and listed prices.`;
 }
 
 export function productBreadcrumbs(product: Product) {

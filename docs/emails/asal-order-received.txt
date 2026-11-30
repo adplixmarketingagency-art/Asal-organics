@@ -1,0 +1,57 @@
+ASAL IYARKAI ANGADI
+
+{% if params.isSample %}
+SAMPLE EMAIL
+No real order was placed and no payment was taken.
+All order details below are fictional preview data.
+{% endif %}
+
+ORDER RECEIVED
+
+Hello {{ params.customer.fullName }},
+
+{% if params.isSample %}
+This is a preview of the confirmation email customers will receive after a
+verified payment. All items, amounts and delivery details are examples only.
+{% else %}
+Thank you for choosing Asal Iyarkai Angadi. Your payment has been received
+and your order is recorded. Here are the details for your reference.
+{% endif %}
+
+Order number: {{ params.receipt }}
+Order date: {{ params.orderDate }} · IST
+
+YOUR ORDER
+{% for item in params.items %}
+{{ item.name }}
+{{ item.size }} · Quantity {{ item.quantity }}
+Line amount: {{ item.lineTotal }}
+{% endfor %}
+Items subtotal: {{ params.itemsSubtotal }}
+{% if params.showOilGst %}
+{{ params.oilGstLabel }}: {{ params.oilGst }}
+{% endif %}
+Delivery: {{ params.deliveryTotal }}
+{% if params.isSample %}Total (sample){% else %}Total paid{% endif %}: {{ params.orderTotal }}
+
+DELIVERY DETAILS
+{{ params.customer.fullName }}
+{{ params.customer.address }}
+{% if params.customer.apartment %}
+{{ params.customer.apartment }}
+{% endif %}
+{{ params.customer.city }}, {{ params.customer.state }} {{ params.customer.pincode }}
+India
+Phone: +91 {{ params.customer.phone }}
+Email: {{ params.customer.email }}
+
+{% if params.isSample %}
+This sample is for design and delivery testing only. It is not a real order
+confirmation, payment receipt, dispatch confirmation or tax invoice.
+{% else %}
+Please keep this email for your records. It confirms that your order and
+payment were received; it is not a dispatch confirmation or a tax invoice.
+{% endif %}
+
+Asal Iyarkai Angadi
+https://asaliyarkaiangadi.in

@@ -27,7 +27,8 @@ test("PostgreSQL: durable paid orders, fulfilment concurrency and notification l
     assert.equal(await markPaid(order.id, "pay_other"), false);
     const pending = await getAdminOrder(order.id);
     assert.equal(pending.notification.status, "pending");
-    assert.equal(await withDatabase(async (c) => Number((await c.query("SELECT count(*) FROM asal_notification_outbox WHERE order_id=$1", [order.id])).rows[0].count)), 1);
+    assert.equal(pending.customerNotification.status, "pending");
+    assert.equal(await withDatabase(async (c) => Number((await c.query("SELECT count(*) FROM asal_notification_outbox WHERE order_id=$1", [order.id])).rows[0].count)), 2);
     const changes = await Promise.allSettled([updateFulfillment(order.id, "unfulfilled", "packed", "owner@example.com"), updateFulfillment(order.id, "unfulfilled", "packed", "other@example.com")]);
     assert.equal(changes.filter((x) => x.status === "fulfilled").length, 1);
     assert.equal((await getAdminOrder(order.id)).history.length, 1);
@@ -43,7 +44,7 @@ test("PostgreSQL: durable paid orders, fulfilment concurrency and notification l
     assert.equal((await getAdminOrder(order.id)).notification.status, "sent");
     await assert.rejects(retryNotification(order.id), { status: 409 });
 
-    await withDatabase((c) => c.query("UPDATE asal_notification_outbox SET status='retry', next_attempt_at=now(), sent_at=NULL WHERE order_id=$1", [order.id]));
+    await withDatabase((c) => c.query("UPDATE asal_notification_outbox SET status='retry', next_attempt_at=now(), sent_at=NULL WHERE order_id=$1 AND kind='seller_order_paid'", [order.id]));
     process.env.SELLER_ORDER_EMAIL = "changed@example.com";
     globalThis.fetch = async (_url, init) => { sent.push(init); return Response.json({ error: "private provider detail" }, { status: 500 }); };
     await processNotifications();
@@ -56,16 +57,17 @@ test("PostgreSQL: durable paid orders, fulfilment concurrency and notification l
     assert.equal((await getAdminOrder(order.id)).notification.status, "pending");
 
     // Simulate a crashed worker and reclaim its expired lease.
-    await withDatabase((c) => c.query("UPDATE asal_notification_outbox SET status='processing', lease_id=$2, lease_until=now()-interval '3 minutes' WHERE order_id=$1", [order.id, crypto.randomUUID()]));
+    await withDatabase((c) => c.query("UPDATE asal_notification_outbox SET status='processing', lease_id=$2, lease_until=now()-interval '3 minutes' WHERE order_id=$1 AND kind='seller_order_paid'", [order.id, crypto.randomUUID()]));
     globalThis.fetch = async () => Response.json({ id: "test-email" });
     await processNotifications();
     assert.equal((await getAdminOrder(order.id)).notification.status, "sent");
 
     // Never resend ambiguous old notifications outside provider dedupe window.
-    await withDatabase((c) => c.query("UPDATE asal_notification_outbox SET status='retry', first_attempt_at=now()-interval '23 hours', next_attempt_at=now() WHERE order_id=$1", [order.id]));
+    await withDatabase((c) => c.query("UPDATE asal_notification_outbox SET status='retry', first_attempt_at=now()-interval '23 hours', next_attempt_at=now() WHERE order_id=$1 AND kind='seller_order_paid'", [order.id]));
     globalThis.fetch = async () => { throw new Error("Old notification must not send"); };
     assert.equal((await processNotifications()).processed, 0);
     assert.equal((await getAdminOrder(order.id)).notification.status, "needs_review");
+    assert.equal((await getAdminOrder(order.id)).customerNotification.status, "pending", "owner retries cannot mutate the customer queue");
     await assert.rejects(retryNotification(order.id), { status: 409 });
   } finally {
     globalThis.fetch = savedFetch;

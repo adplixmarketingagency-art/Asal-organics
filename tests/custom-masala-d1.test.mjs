@@ -16,7 +16,7 @@ test("D1 custom requests save immutable recipes, appear in admin and cannot beco
   const oldStorage = process.env.ORDER_STORAGE;
   const oldContext = globalThis[Symbol.for("__cloudflare-context__")];
   try {
-    for (const migration of ["0001_orders_and_owner.sql", "0002_order_pricing.sql", "0003_custom_masala_requests.sql"]) {
+    for (const migration of ["0001_orders_and_owner.sql", "0002_order_pricing.sql", "0003_custom_masala_requests.sql", "0004_customer_acknowledgements.sql"]) {
       await db.exec(readFileSync(new URL(`../migrations/${migration}`, import.meta.url), "utf8")
         .replace(/--[^\n]*/g, "").replace(/\n/g, " "));
     }

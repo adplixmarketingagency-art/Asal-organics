@@ -4,6 +4,8 @@ import { withDatabase } from "./orders.ts";
 import { AdminError } from "./admin-auth.ts";
 import { usesD1 } from "./cloudflare-db.ts";
 import * as d1 from "./d1-notifications.ts";
+import { customerEmailConfig } from "./customer-acknowledgement.ts";
+import { processAcknowledgements } from "./customer-notifications.ts";
 
 export type Delivery = { from: string; to: string[]; subject: string; text: string };
 export type Job = { id: string; leaseId: string; attempts: number; delivery: Delivery };
@@ -20,7 +22,7 @@ export function notificationConfig(env = process.env) {
 }
 
 export function notificationReadiness() {
-  return { emailConfigured: Boolean(notificationConfig()), processorConfigured: Boolean(process.env.NOTIFICATION_CRON_SECRET?.length && process.env.NOTIFICATION_CRON_SECRET.length >= 32) };
+  return { emailConfigured: Boolean(notificationConfig()), customerConfigured: Boolean(customerEmailConfig()), processorConfigured: Boolean(process.env.NOTIFICATION_CRON_SECRET?.length && process.env.NOTIFICATION_CRON_SECRET.length >= 32) };
 }
 
 export function requireNotificationCron(request: Request, secret = process.env.NOTIFICATION_CRON_SECRET ?? "") {
@@ -119,6 +121,24 @@ export async function processNotifications(deps = dependencies) {
     if (!error) accepted++;
   }
   return { processed, accepted };
+}
+
+// Independent channels: missing owner configuration must not suppress customer
+// acknowledgements. An owner-provider outage must not starve the customer queue.
+export async function processAllNotifications() {
+  const ready = notificationReadiness();
+  if (!ready.emailConfigured && !ready.customerConfigured) throw new AdminError("Email delivery is not configured. No notifications were sent.", 503);
+  const outcomes = await Promise.allSettled([
+    ready.emailConfigured ? processNotifications() : Promise.resolve({ processed: 0, accepted: 0 }),
+    ready.customerConfigured ? processAcknowledgements() : Promise.resolve({ processed: 0, accepted: 0 }),
+  ]);
+  // Do not return database/provider details. A failed channel retains its lease
+  // for recovery; the other channel has already had its processing opportunity.
+  if (outcomes.some((result) => result.status === "rejected")) throw new AdminError("One email queue could not be processed. Check notification status and retry safely.", 503);
+  return {
+    owner: outcomes[0].status === "fulfilled" ? outcomes[0].value : null,
+    customer: outcomes[1].status === "fulfilled" ? outcomes[1].value : null,
+  };
 }
 
 export async function retryNotification(orderId: string) {

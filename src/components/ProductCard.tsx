@@ -3,12 +3,13 @@
 import { Heart, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { categoryLabel, formatPrice, getProductVariant, productVariantsFor, quantityLabel, type Product } from "@/content/products";
+import { categoryLabel, formatPrice, getLowestPriceProductVariant, getProductVariant, productVariantsFor, quantityLabel, type Product } from "@/content/products";
 import { useCart } from "./CartProvider";
+import { QuantityStepper } from "./QuantityStepper";
 import { productPath } from "@/lib/product-pages";
 import { ProductImage } from "./ProductImage";
 import { VegetarianMark } from "./VegetarianMark";
-import { isEdibleOil, oilTaxNote } from "@/lib/checkout-pricing";
+import { productTaxNote } from "@/lib/checkout-pricing";
 
 export function ProductCard({ product, saved, onSave, onExplore }: {
   product: Product;
@@ -17,7 +18,8 @@ export function ProductCard({ product, saved, onSave, onExplore }: {
   onExplore: () => void;
 }) {
   const { addItem, ready } = useCart();
-  const [variantId, setVariantId] = useState(() => getProductVariant(product.id)?.id);
+  const [variantId, setVariantId] = useState(() => getLowestPriceProductVariant(product.id)?.id);
+  const [quantity, setQuantity] = useState(1);
   const variants = productVariantsFor(product);
   const variant = getProductVariant(product.id, variantId);
   return (
@@ -41,12 +43,15 @@ export function ProductCard({ product, saved, onSave, onExplore }: {
           </select>
         </label> : <p className="product-quantity">{quantityLabel(product)}</p>}
         <div className="product-purchase">
-          <div className="product-price"><strong aria-live="polite">{variant ? formatPrice(variant.price) : "Price pending"}</strong></div>
-          <button className="product-add" onClick={() => addItem(product.id, variant?.id)} disabled={!ready || !variant} aria-label={`Add ${product.name}${variant ? ` ${variant.size}` : ""} to bag`}>
+          <div className="product-purchase-summary">
+            <div className="product-price"><strong aria-live="polite">{variant ? formatPrice(variant.price) : "Price pending"}</strong></div>
+            {variant && <QuantityStepper label={product.name} value={quantity} onChange={setQuantity} />}
+          </div>
+          <button className="product-add" onClick={() => addItem(product.id, variant?.id, quantity)} disabled={!ready || !variant} aria-label={`Add ${quantity}${quantity > 1 ? " ×" : ""} ${variant ? `${variant.size} ` : ""}${product.name} to bag`}>
             {variant ? <>Add to bag <Plus size={15} /></> : "Unavailable"}
           </button>
         </div>
-        {isEdibleOil(product) && <p className="product-tax-note">{oilTaxNote}</p>}
+        <p className="product-tax-note">{productTaxNote}</p>
       </div>
     </article>
   );

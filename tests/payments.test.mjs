@@ -30,6 +30,8 @@ function fixture(overrides = {}) {
   const calls = [];
   const deps = {
     paymentConfig: () => config,
+    // Explicit local stub: production defaults always require durable storage.
+    checkPaymentOrderRequest: async () => null,
     createPendingOrder: async () => { calls.push("store"); throw new Error("Sandbox must not touch database"); },
     attachRazorpayOrder: async () => { calls.push("attach"); return true; },
     getOrder: async () => { calls.push("lookup"); return null; },
@@ -104,6 +106,54 @@ test("disabled routes return 503 without contacting provider", async () => {
   assert.deepEqual(api.calls, []);
 });
 
+test("create-order limits stop both merchant and provider creation in either payment mode", async () => {
+  for (const mode of ["test", "live"]) {
+    for (const status of [429, 503]) {
+      const api = fixture({
+        paymentConfig: () => ({ ...config, mode }),
+        checkPaymentOrderRequest: async () => Response.json({ error: "Payment request blocked." }, {
+          status, headers: { "Cache-Control": "no-store", ...(status === 429 ? { "Retry-After": "321" } : {}) },
+        }),
+      });
+      const response = await api.createOrder(request(checkout));
+      assert.equal(response.status, status);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(response.headers.get("retry-after"), status === 429 ? "321" : null);
+      assert.deepEqual(api.calls, []);
+    }
+  }
+});
+
+test("create-order checks the limit before merchant persistence and provider creation", async () => {
+  const sequence = [];
+  const api = fixture({
+    paymentConfig: () => ({ ...config, mode: "live" }),
+    checkPaymentOrderRequest: async (req) => { assert.equal(req.url, "http://localhost:3101/api/create-order"); sequence.push("limit"); return null; },
+    createPendingOrder: async () => { sequence.push("merchant"); return { id: "merchant-order-test" }; },
+    createRazorpayOrder: async (_config, amount) => { sequence.push("provider"); return { id: order.orderId, amount, currency: "INR" }; },
+  });
+  assert.equal((await api.createOrder(request(checkout))).status, 200);
+  assert.deepEqual(sequence, ["limit", "merchant", "provider"]);
+});
+
+test("limiter failures stop creation and do not affect payment verification", async () => {
+  const api = fixture({ checkPaymentOrderRequest: async () => { throw new Error("storage unavailable"); } });
+  assert.equal((await api.createOrder(request(checkout))).status, 500);
+  assert.deepEqual(api.calls, []);
+  assert.equal((await api.verifyPayment(request(confirmation()))).status, 200);
+  assert.deepEqual(api.calls, ["fetch"]);
+});
+
+test("disabled payments and invalid checkout requests do not consume create-order quota", async () => {
+  const checkPaymentOrderRequest = async () => assert.fail("No limit check before checkout validation");
+  const disabled = fixture({ paymentConfig: () => ({ ...config, enabled: false }), checkPaymentOrderRequest });
+  assert.equal((await disabled.createOrder(request(checkout))).status, 503);
+  const api = fixture({ checkPaymentOrderRequest });
+  assert.equal((await api.createOrder(request({ ...checkout, amount: 100 }))).status, 400);
+  assert.equal((await api.createOrder(request({ ...checkout, items: [] }))).status, 422);
+  assert.deepEqual(api.calls, []);
+});
+
 test("create uses catalogue prices, bounded server receipt and sandbox never writes to database", async () => {
   const api = fixture();
   const response = await api.createOrder(request({ ...checkout, receipt: "browser-controlled", items: checkout.items.map((item) => ({ ...item, price: 1 })) }));
@@ -137,11 +187,23 @@ test("forged browser fees cannot replace the full server total", async () => {
   assert.equal(api.calls[0].amount, 158900);
 });
 
-test("live creation refuses unverified non-oil tax before persistence or provider calls", async () => {
-  const api = fixture({ paymentConfig: () => ({ ...config, mode: "live" }) });
-  assert.equal((await api.createOrder(request({ customer,
-    items: [{ productId: "groundnut", quantity: 1 }, { productId: "paneer", quantity: 1 }] }))).status, 503);
-  assert.deepEqual(api.calls, []);
+test("live creation uses the configured included-GST total for mixed products", async () => {
+  let savedReview;
+  const api = fixture({
+    paymentConfig: () => ({ ...config, mode: "live" }),
+    createPendingOrder: async (review) => { savedReview = review; return { id: "merchant-order-test" }; },
+  });
+  const response = await api.createOrder(request({ customer,
+    items: [{ productId: "groundnut", quantity: 1 }, { productId: "paneer", quantity: 1 }] }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).amount, 137900);
+  assert.equal(api.calls.length, 2);
+  assert.equal(api.calls[0].amount, 137900);
+  assert.equal(api.calls[1], "attach");
+  assert.equal(savedReview.pricing.productAmountPaise, 126667);
+  assert.equal(savedReview.pricing.gstPaise, 6333);
+  assert.equal(savedReview.pricing.deliveryPaise, 4900);
+  assert.equal(savedReview.pricing.totalPaise, 137900);
 });
 
 test("create sends the selected pack total to Razorpay and signs that exact amount", async () => {

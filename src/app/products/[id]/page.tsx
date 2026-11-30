@@ -37,7 +37,7 @@ export default async function ProductPage({ params }: Props) {
   return <div className="product-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(productBreadcrumbs(product)) }} />
     <a className="skip-link" href="#main">Skip to content</a>
-    <div className="announcement-bar">Store preview · Online ordering is not yet available</div>
+    <div className="announcement-bar">Choose your pack · Add it to your bag · Continue to checkout</div>
     <header className="commerce-header section-wrap">
       <Link href="/" className="brand" aria-label={`${siteName} home`}><BrandWordmark /></Link>
       <Link href="/#collection" className="text-link"><ArrowLeft size={16} />Browse catalogue</Link>

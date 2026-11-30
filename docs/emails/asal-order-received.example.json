@@ -1,0 +1,36 @@
+{
+  "receipt": "asal_preview_001",
+  "isSample": true,
+  "orderDate": "23 November 2026, 10:30 am",
+  "customer": {
+    "fullName": "Sample Customer",
+    "email": "sample.customer@example.com",
+    "phone": "9876543210",
+    "address": "12 Sample Street",
+    "apartment": "Apartment 2, near Sample Park",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "pincode": "600001",
+    "country": "IN"
+  },
+  "items": [
+    {
+      "name": "Coconut Oil",
+      "size": "1 Litre",
+      "quantity": 1,
+      "lineTotal": "₹420"
+    },
+    {
+      "name": "Sesame Oil",
+      "size": "1 Litre",
+      "quantity": 1,
+      "lineTotal": "₹560"
+    }
+  ],
+  "itemsSubtotal": "₹980",
+  "showOilGst": true,
+  "oilGstLabel": "GST (5%, included)",
+  "oilGst": "₹46.67",
+  "deliveryTotal": "₹49",
+  "orderTotal": "₹1,029"
+}

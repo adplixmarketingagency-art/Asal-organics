@@ -42,13 +42,19 @@ export async function allowLogin(ip: string, db = cloudflareDatabase(), now = Ma
   const expires = (bucket + 1) * 900;
   // Counts live in D1, not isolate memory. Hash IPs and remove expired records.
   // Cloudflare overwrites CF-Connecting-IP; never trust client X-Forwarded-For.
-  const keys = [`ip:${hash(ip)}:${bucket}`, `global:${bucket}`];
+  const ipKey = `ip:${hash(ip)}:${bucket}`;
   const results = await db.batch([
     db.prepare("DELETE FROM asal_login_limits WHERE expires_at<=?").bind(now),
-    ...keys.map((key) => db.prepare(`INSERT INTO asal_login_limits(key,attempts,expires_at) VALUES(?,1,?)
-      ON CONFLICT(key) DO UPDATE SET attempts=attempts+1 RETURNING attempts`).bind(key, expires)),
+    db.prepare(`INSERT INTO asal_login_limits(key,attempts,expires_at) VALUES(?,1,?)
+      ON CONFLICT(key) DO UPDATE SET attempts=attempts+1 RETURNING attempts`).bind(ipKey, expires),
   ]);
-  return Number(results[1].results[0].attempts) <= 10 && Number(results[2].results[0].attempts) <= 60;
+  // Rejected IPs must not exhaust everyone else's login budget. Each increment
+  // returns its own atomic result, including under concurrent login attempts.
+  if (Number(results[1].results[0].attempts) > 10) return false;
+  const shared = await db.prepare(`INSERT INTO asal_login_limits(key,attempts,expires_at) VALUES(?,1,?)
+    ON CONFLICT(key) DO UPDATE SET attempts=attempts+1 RETURNING attempts`)
+    .bind(`global:${bucket}`, expires).first<{ attempts: number }>();
+  return Boolean(shared && Number(shared.attempts) <= 60);
 }
 export async function createOwnerSession(config: OwnerConfig, db: Database = cloudflareDatabase()) {
   const token = randomBytes(32).toString("hex");

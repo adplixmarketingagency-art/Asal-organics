@@ -21,6 +21,15 @@ test("quantities are bounded, integer-only, and zero removes an item", () => {
   assert.equal(addCartItem([{ productId: "sesame", quantity: 99 }], "sesame")[0].quantity, 99);
 });
 
+test("a selected storefront quantity is added in one bounded cart update", () => {
+  assert.deepEqual(addCartItem([], "groundnut", "groundnut:500ml", 3), [
+    { productId: "groundnut", variantId: "groundnut:500ml", quantity: 3 },
+  ]);
+  assert.equal(addCartItem([{ productId: "groundnut", variantId: "groundnut:500ml", quantity: 2 }], "groundnut", "groundnut:500ml", 4)[0].quantity, 6);
+  assert.equal(addCartItem([], "groundnut", "groundnut:500ml", 0).length, 0);
+  assert.equal(addCartItem([], "groundnut", "groundnut:500ml", 100)[0].quantity, MAX_ITEM_QUANTITY);
+});
+
 test("untrusted stored data drops unknown products and invalid values", () => {
   assert.deepEqual(normalizeCart([
     { productId: "sesame", quantity: 2, price: 1 },

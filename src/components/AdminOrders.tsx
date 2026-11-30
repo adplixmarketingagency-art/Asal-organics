@@ -7,7 +7,7 @@ import { AdminCustomRecipe } from "./AdminCustomRecipe";
 import { AdminCustomerDetails } from "./AdminCustomerDetails";
 import { AdminInstall } from "./AdminInstall";
 
-type Snapshot = OrdersResult & { owner: string; notification: { emailConfigured: boolean; processorConfigured: boolean } };
+type Snapshot = OrdersResult & { owner: string; notification: { emailConfigured: boolean; customerConfigured: boolean; processorConfigured: boolean } };
 const labels: Record<string, string> = { all: "All orders", custom: "Custom requests", paid: "Paid", pending: "Awaiting payment", unfulfilled: "To pack", packed: "Packed", shipped: "Shipped", delivered: "Delivered", retry: "Retry queued", processing: "Sending", sent: "Provider accepted", failed: "Needs attention", needs_review: "Check provider" };
 const notificationLabel = (status: string) => status === "pending" ? "Queued" : labels[status] ?? status;
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(value / 100);
@@ -198,12 +198,12 @@ export function AdminOrders() {
           <div className="admin-stat" key={title}><div>{title}{icon}</div><strong>{count ?? "—"}</strong></div>)}
       </div>
       <section className="admin-notifications" aria-label="Notification delivery">
-        <Mail size={21} /><div><strong>Owner email notifications</strong><p>{snapshot?.notification.emailConfigured
+        <Mail size={21} /><div><strong>Order emails</strong><p>{snapshot?.notification.emailConfigured
           ? "Paid-order alerts are configured. “Provider accepted” is not confirmation of inbox delivery."
           : "Not connected yet. Configure the sender, owner email and email API key to receive alerts."}
           {snapshot && !snapshot.notification.processorConfigured ? " The scheduled processor also needs its secret." : ""}
-        </p><p>Browser alerts work while this page is open. Email processing runs every 5 minutes once configured.</p></div>
-        <button className="admin-button" disabled={busy || !snapshot?.notification.emailConfigured} onClick={() => action("/api/admin/notifications/process", "POST", {}, "Notification queue processed. Check each order for its delivery status.")}>Process queue <ArrowRight size={16} /></button>
+        </p><p>{snapshot?.notification.customerConfigured ? "Customer acknowledgements are configured for verified, saved paid orders." : "Customer acknowledgements need the Brevo sender, template and API key."}</p><p>Browser alerts work while this page is open. Email processing runs every 5 minutes once configured.</p></div>
+        <button className="admin-button" disabled={busy || !(snapshot?.notification.emailConfigured || snapshot?.notification.customerConfigured)} onClick={() => action("/api/admin/notifications/process", "POST", {}, "Notification queue processed. Check each order for its delivery status.")}>Process queue <ArrowRight size={16} /></button>
       </section>
       <div className={`admin-content ${detailId ? "with-detail" : ""}`}>
         <section className="admin-inbox" aria-label="Order inbox">
@@ -236,8 +236,13 @@ export function AdminOrders() {
               : <>
             <section><h3>In the parcel</h3>{detail.items.map((item, i) => <div className="admin-line" key={`${item.productId}-${i}`}><div><strong>{item.name}</strong><p>{item.size ?? "Standard pack"} · Qty {item.quantity}</p></div><span>{money(item.quantity * item.unitPricePaise)}</span></div>)}
               {detail.pricing && <>
-                <div className="admin-line"><span>Items subtotal</span><span>{money(detail.pricing.subtotalPaise)}</span></div>
-                {detail.pricing.oilSubtotalPaise > 0 && <div className="admin-line"><span>{detail.pricing.priceIncludesGst ? "Oil GST (5%, included)" : "Oil GST (5%)"}</span><span>{money(detail.pricing.oilGstPaise)}</span></div>}
+                {detail.pricing.version === 3 ? <>
+                  <div className="admin-line"><span>Product Price (before GST)</span><span>{money(detail.pricing.productAmountPaise)}</span></div>
+                  <div className="admin-line"><span>GST 5% (included)</span><span>{money(detail.pricing.gstPaise)}</span></div>
+                </> : <>
+                  <div className="admin-line"><span>Items subtotal</span><span>{money(detail.pricing.subtotalPaise)}</span></div>
+                  {detail.pricing.oilSubtotalPaise > 0 && <div className="admin-line"><span>{detail.pricing.priceIncludesGst ? "Oil GST (5%, included)" : "Oil GST (5%)"}</span><span>{money(detail.pricing.oilGstPaise)}</span></div>}
+                </>}
                 <div className="admin-line"><span>Delivery (GST inclusive)</span><span>{money(detail.pricing.deliveryPaise)}</span></div>
               </>}
               <div className="admin-line total"><strong>Order total</strong><strong>{money(detail.amountPaise)}</strong></div>
@@ -249,6 +254,7 @@ export function AdminOrders() {
               <button className="admin-button" disabled={busy} onClick={() => setConfirmStatus(null)}>Cancel</button>
             </div> : <button className="admin-button primary" disabled={busy} onClick={() => setConfirmStatus(nextStatus)}><Check size={17} /> Mark as {nextStatus}</button>)}</section>
             <section><h3>Owner notification</h3>{notification ? <><Badge status={notification.status} notification /><p className="admin-small">{notification.attempts} delivery attempts{notification.sentAt ? ` · Accepted ${date(notification.sentAt)}` : ""}</p>{notification.lastError && <p className="admin-muted">{notification.lastError}</p>}{canRetry && <button className="admin-button" disabled={busy || !snapshot?.notification.emailConfigured} onClick={() => action(`/api/admin/orders/${detail.id}/retry`, "POST", {}, "Email retry queued for the next scheduled run.")}>Queue safe retry <RefreshCw size={15} /></button>}</> : <p className="admin-muted">Queued only after a verified payment.</p>}</section>
+            <section><h3>Customer acknowledgement</h3>{detail.customerNotification ? <><Badge status={detail.customerNotification.status} notification /><p className="admin-small">{detail.customerNotification.attempts} delivery attempts{detail.customerNotification.sentAt ? ` · Accepted ${date(detail.customerNotification.sentAt)}` : ""}</p>{detail.customerNotification.lastError && <p className="admin-muted">{detail.customerNotification.lastError}</p>}<p className="admin-small">Provider acceptance does not confirm inbox delivery. Check Brevo before manually resending an uncertain message.</p></> : <p className="admin-muted">Queued for new, verified paid orders after acknowledgement delivery is deployed.</p>}</section>
             <section><h3>Payment references</h3><dl className="admin-references"><dt>Razorpay order</dt><dd>{detail.razorpayOrderId ?? "Not attached"}</dd><dt>Payment</dt><dd>{detail.paymentId ?? "Not captured"}</dd></dl></section>
             {!!detail.history.length && <section><h3>Activity</h3><ul className="admin-history">{detail.history.map((event) => <li key={event.id}><strong>{labels[event.toStatus]}</strong><span>{date(event.createdAt)} · {event.actor}</span></li>)}</ul></section>}
             </>}

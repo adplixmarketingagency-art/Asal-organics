@@ -25,7 +25,8 @@ const columns = `o.id, o.receipt, o.status, o.fulfillment_status AS "fulfillment
   o.order_kind AS "orderKind",
   o.amount_paise AS "amountPaise", o.currency, o.customer->>'fullName' AS "customerName",
   o.customer->>'city' AS city, o.created_at AS "createdAt", o.updated_at AS "updatedAt",
-  n.status AS "notificationStatus"`;
+  n.status AS "notificationStatus",
+  (SELECT c.status FROM asal_notification_outbox c WHERE c.order_id=o.id AND c.kind='customer_order_paid') AS "customerNotificationStatus"`;
 const join = `FROM asal_orders o LEFT JOIN asal_notification_outbox n ON n.order_id=o.id AND n.kind='seller_order_paid'`;
 
 export async function listAdminOrders(query: ReturnType<typeof orderQuery>): Promise<OrdersResult> {
@@ -43,7 +44,8 @@ export async function listAdminOrders(query: ReturnType<typeof orderQuery>): Pro
       count(*) FILTER (WHERE o.status='paid')::int AS paid,
       count(*) FILTER (WHERE o.status='paid' AND o.fulfillment_status='unfulfilled')::int AS unfulfilled,
       count(*) FILTER (WHERE o.status='paid' AND o.fulfillment_status='shipped')::int AS shipped,
-      count(*) FILTER (WHERE n.status IN ('failed','needs_review'))::int AS "notificationIssues" ${join}`)).rows[0];
+      count(*) FILTER (WHERE n.status IN ('failed','needs_review') OR EXISTS
+        (SELECT 1 FROM asal_notification_outbox c WHERE c.order_id=o.id AND c.kind='customer_order_paid' AND c.status IN ('failed','needs_review')))::int AS "notificationIssues" ${join}`)).rows[0];
     return { orders, total, page, pageSize: 20, summary };
   });
 }
@@ -56,7 +58,10 @@ export async function getAdminOrder(id: string): Promise<AdminOrderDetail | null
       o.payment_id AS "paymentId", o.razorpay_order_id AS "razorpayOrderId",
       CASE WHEN n.id IS NULL THEN NULL ELSE json_build_object('id', n.id, 'status', n.status,
         'attempts', n.attempts, 'lastError', n.last_error, 'nextAttemptAt', n.next_attempt_at,
-        'sentAt', n.sent_at, 'firstAttemptAt', n.first_attempt_at) END AS notification
+        'sentAt', n.sent_at, 'firstAttemptAt', n.first_attempt_at) END AS notification,
+      (SELECT json_build_object('id',c.id,'status',c.status,'attempts',c.attempts,'lastError',c.last_error,
+        'nextAttemptAt',c.next_attempt_at,'sentAt',c.sent_at,'firstAttemptAt',c.first_attempt_at,'providerMessageId',c.provider_message_id)
+        FROM asal_notification_outbox c WHERE c.order_id=o.id AND c.kind='customer_order_paid') AS "customerNotification"
       ${join} WHERE o.id=$1`, [id])).rows[0];
     if (!order) return null;
     order.history = (await client.query(`SELECT id, from_status AS "fromStatus", to_status AS "toStatus",

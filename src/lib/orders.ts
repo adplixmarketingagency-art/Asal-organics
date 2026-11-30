@@ -54,6 +54,7 @@ async function ensureSchema(client: Client) {
   ALTER TABLE asal_notification_outbox ADD COLUMN IF NOT EXISTS lease_until TIMESTAMPTZ;
   ALTER TABLE asal_notification_outbox ADD COLUMN IF NOT EXISTS first_attempt_at TIMESTAMPTZ;
   ALTER TABLE asal_notification_outbox ADD COLUMN IF NOT EXISTS delivery JSONB;
+  ALTER TABLE asal_notification_outbox ADD COLUMN IF NOT EXISTS provider_message_id TEXT;
   CREATE TABLE IF NOT EXISTS asal_fulfillment_events (
     id UUID PRIMARY KEY, order_id UUID NOT NULL REFERENCES asal_orders(id),
     from_status TEXT NOT NULL, to_status TEXT NOT NULL, actor TEXT NOT NULL,
@@ -102,7 +103,9 @@ export async function markPaid(id: string, paymentId: string) {
     await client.query("BEGIN");
     try {
       const result = await client.query(`UPDATE asal_orders SET status='paid', payment_id=$2, updated_at=now() WHERE id=$1 AND status='pending' AND order_kind='standard' RETURNING id`, [id, paymentId]);
-      if (result.rowCount) await client.query(`INSERT INTO asal_notification_outbox (id, order_id, kind) VALUES ($1,$2,'seller_order_paid') ON CONFLICT DO NOTHING`, [crypto.randomUUID(), id]);
+      if (result.rowCount) {
+        await client.query(`INSERT INTO asal_notification_outbox (id, order_id, kind) VALUES ($1,$2,'seller_order_paid'),($3,$2,'customer_order_paid') ON CONFLICT DO NOTHING`, [crypto.randomUUID(), id, crypto.randomUUID()]);
+      }
       // A duplicate confirmation succeeds only for the same captured payment.
       const alreadyPaid = !result.rowCount && (await client.query(`SELECT id FROM asal_orders WHERE id=$1 AND status='paid' AND payment_id=$2`, [id, paymentId])).rowCount === 1;
       await client.query("COMMIT");

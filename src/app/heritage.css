@@ -101,9 +101,18 @@
   .product-tamil { color: #596a4b; font-size: .8125rem; margin-top: 5px; line-height: 1.8; overflow-wrap: anywhere; }
   .product-card .image-placeholder { gap: 8px; font-size: .75rem; padding: 12px; text-align: center; }
   .product-card .image-placeholder > svg { width: 24px; height: 24px; }
-  .product-purchase { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
-  .product-purchase .product-add { width: auto; min-height: 44px; margin-top: 0; padding: 8px 10px; gap: 6px; font-size: .8125rem; }
+  .product-purchase { display: grid; gap: 9px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+  .product-purchase-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .product-purchase .product-add { width: 100%; min-height: 44px; margin-top: 0; padding: 8px 10px; gap: 6px; font-size: .8125rem; }
   .product-purchase .product-price strong { font-size: 1rem; white-space: nowrap; }
+  .product-quantity-control { display: inline-flex; align-items: center; gap: 7px; color: #64705f; font-size: .75rem; }
+  .product-quantity-control .quantity-label { font-weight: 600; }
+  .quantity-stepper { display: inline-grid; grid-template-columns: 32px minmax(22px, auto) 32px; align-items: center; border: 1px solid var(--line); border-radius: 4px; background: #fffefa; }
+  .quantity-stepper > button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 3px; color: var(--green); }
+  .quantity-stepper > button:hover:not(:disabled) { background: #eef3e9; }
+  .quantity-stepper > button:disabled { color: #a9afa5; cursor: not-allowed; }
+  .quantity-value { min-width: 22px; text-align: center; color: var(--green); font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .quantity-stepper > button:focus-visible, .instagram-follow:focus-visible { outline: 3px solid #c9ae70; outline-offset: 2px; }
   .cart-line-description > .cart-line-tamil { color: #596a4b; font-size: .8rem; line-height: 1.9; overflow-wrap: anywhere; }
   .product-category { color: #6d765e; font-size: .6875rem; letter-spacing: .3px; margin-bottom: 4px; }
   .product-add:active, .button:active { transform: translateY(1px); }
@@ -129,6 +138,17 @@
   .kolam-divider-tail { display: block; width: 120px; height: 30px; min-width: 0; object-fit: contain; }
   .kolam-divider-tail:last-child { transform: scaleX(-1); }
   .editorial-divider { margin-top: 48px; }
+  .instagram-section { margin-top: 42px; background: var(--green); color: #f3f4e9; }
+  .instagram-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); align-items: center; gap: clamp(40px, 8vw, 112px); padding-block: 58px; }
+  .instagram-copy { max-width: 480px; }
+  .instagram-handle { margin-bottom: 16px; color: #d9c587; font-size: .9rem; }
+  .instagram-copy h2 { max-width: 430px; font-size: clamp(2.25rem, 4vw, 3.5rem); line-height: 1.1; letter-spacing: -1.2px; }
+  .instagram-copy > p:not(.instagram-handle) { max-width: 350px; margin-top: 20px; color: #e1e8dc; font-size: var(--text-body); line-height: 1.8; }
+  .instagram-follow { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; margin-top: 24px; padding-bottom: 5px; border-bottom: 1px solid #819486; color: #fffefa; font-size: var(--text-small); }
+  .instagram-follow:hover { color: #e8d69c; border-color: #e8d69c; }
+  .instagram-reel { width: 100%; max-width: 420px; min-width: 0; margin-inline: auto; overflow: hidden; }
+  .instagram-reel .instagram-media { width: 100% !important; max-width: 420px !important; min-width: 0 !important; margin: 0 auto !important; border-radius: 4px !important; }
+  .instagram-reel .instagram-media > a { color: var(--green); }
   .faq-section { padding-top: 42px; }
   .footer-signoff > .kolam { width: 80px; height: 80px; filter: brightness(1.8) saturate(.6); }
 }
@@ -193,8 +213,23 @@
     .kolam-divider > .kolam { width: 48px; height: 48px; }
     .kolam-divider-tail { width: 96px; height: 24px; }
     .editorial-divider { margin-top: 32px; }
+    .instagram-section { margin-top: 30px; }
+    .instagram-inner { grid-template-columns: 1fr; gap: 28px; padding-block: 38px; }
+    .instagram-copy h2 { font-size: 2.25rem; }
+    .instagram-copy > p:not(.instagram-handle) { margin-top: 14px; }
+    .instagram-follow { margin-top: 18px; }
+    .instagram-reel { max-width: 100%; }
     .faq-section { padding-top: 28px; }
     .footer-brand { position: relative; }
     .footer-brand::after { content: ""; position: absolute; right: 0; top: 0; width: 72px; height: 72px; background: url("/images/kolam-sikku.svg") center / contain no-repeat; filter: brightness(1.8) saturate(.6); pointer-events: none; }
+  }
+  @media (max-width: 460px) {
+    .product-card .product-purchase-summary { grid-template-columns: minmax(0, 1fr); }
+    .product-card .product-purchase-summary > .product-quantity-control { justify-self: end; }
+  }
+  @media (max-width: 380px) {
+    .product-card .product-quantity-control { display: grid; justify-items: end; gap: 4px; }
+    .product-card .quantity-stepper { grid-template-columns: 28px minmax(20px, auto) 28px; }
+    .product-card .quantity-stepper > button { width: 28px; height: 32px; }
   }
 }

@@ -73,13 +73,16 @@ export function OrderSummary({ summary, pricing: suppliedPricing, children, show
     <div className="summary-heading"><h2>Order summary</h2><span>{summary.itemCount} {summary.itemCount === 1 ? "item" : "items"}</span></div>
     {showItems && <CartLines compact summary={summary} />}
     <dl className="summary-totals">
-      <div><dt>Items subtotal</dt><dd>{formatMoneyPaise(pricing.subtotalPaise)}</dd></div>
+      {pricing.version === 3 ? <>
+        <div><dt>Product Price (before GST)</dt><dd>{formatMoneyPaise(pricing.productAmountPaise)}</dd></div>
+        <div><dt>GST 5% (included)</dt><dd>{formatMoneyPaise(pricing.gstPaise)}</dd></div>
+      </> : <div><dt>Items subtotal</dt><dd>{formatMoneyPaise(pricing.subtotalPaise)}</dd></div>}
       <div><dt>Delivery</dt><dd>{formatMoneyPaise(pricing.deliveryPaise)}</dd></div>
       <div className="summary-subtotal"><dt>{pricing.taxStatus === "partially_configured" ? "Estimated total" : "Total"}</dt><dd>{formatMoneyPaise(pricing.totalPaise)}</dd></div>
     </dl>
-    <p className="summary-disclaimer">Prices include GST. Delivery is charged once per order and includes applicable delivery GST.
-      {pricing.taxStatus === "partially_configured" && <> Tax for non-oil products is awaiting verification; this is not a final payable total.</>}
-    </p>
+    <p className="summary-disclaimer">{pricing.version === 3
+      ? "Prices include GST. The 5% GST shown is already included in listed product prices; it is not added again. Delivery is charged once per order and includes applicable delivery GST."
+      : "This summary retains the prices, tax treatment and delivery charge recorded for this checkout."}</p>
     {children}
   </aside>;
 }

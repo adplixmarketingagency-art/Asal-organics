@@ -11,6 +11,7 @@ node_modules/
 .claude/
 .impeccable/
 .playwright-mcp/
+/config/
 docs/assets/category-originals/
 graphify-out/*
 !graphify-out/graph.json

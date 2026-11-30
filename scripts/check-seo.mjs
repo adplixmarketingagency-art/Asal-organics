@@ -46,7 +46,7 @@ for (const path of publicPaths) {
     assert.match(html, /<table\b/);
     for (const variant of productVariantsFor(product)) assert.ok(html.includes(variant.size), `${path}: ${variant.size}`);
     if (!product.size) assert.ok(html.includes("Price pending"), path);
-    assert.ok(html.includes("Real payments and delivery orders are not yet available"), path);
+    assert.ok(html.includes("Delivery is ₹49 per order, including applicable delivery GST."), path);
   }
   htmlByPath.set(path, html);
   console.log(`PASS ${path}: HTTP, metadata, H1, structured data and SSR content`);

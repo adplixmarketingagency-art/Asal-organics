@@ -56,17 +56,18 @@ function useCartState() {
     }
   }
 
-  function addItem(productId: string, variantId?: string) {
-    if (!ready) return;
+  function addItem(productId: string, variantId?: string, quantity = 1) {
+    if (!ready || !Number.isSafeInteger(quantity) || quantity < 1) return;
     const product = products.find((item) => item.id === productId);
     const variant = getProductVariant(productId, variantId);
     if (!product || !variant) return;
-    if ((current.current.find((item) => item.variantId === variant.id)?.quantity ?? 0) >= MAX_ITEM_QUANTITY) {
+    const inBag = current.current.find((item) => item.variantId === variant.id)?.quantity ?? 0;
+    if (inBag + quantity > MAX_ITEM_QUANTITY) {
       setAnnouncement(`You can add up to ${MAX_ITEM_QUANTITY} units of ${product.name}, ${variant.size}.`);
       return;
     }
-    commit(addCartItem(current.current, productId, variant.id));
-    setAnnouncement(`${product.name}, ${variant.size} added to your bag.`);
+    commit(addCartItem(current.current, productId, variant.id, quantity));
+    setAnnouncement(`${quantity > 1 ? `${quantity} × ` : ""}${product.name}, ${variant.size} added to your bag.`);
   }
 
   function updateQuantity(productId: string, quantity: number, variantId: string) {
