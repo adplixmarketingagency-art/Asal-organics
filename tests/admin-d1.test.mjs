@@ -112,6 +112,10 @@ test("D1: real SQLite order transactions, notification leases, sessions and dist
     globalThis.fetch = async (_url, init) => { sent.push(init); return Response.json({ id: "no-real-email" }); };
     await Promise.all([processNotifications(), processNotifications()]);
     assert.equal(sent.length, 1);
+    assert.match(JSON.parse(sent[0].body).html, /New paid order/);
+    assert.match(JSON.parse(sent[0].body).html, /₹1,169/);
+    const frozenSeller = await db.prepare("SELECT delivery FROM asal_notification_outbox WHERE kind='seller_order_paid'").first();
+    assert.equal(JSON.parse(frozenSeller.delivery).html, JSON.parse(sent[0].body).html);
     assert.equal((await getAdminOrder(order.id)).notification.status, "sent");
     await db.prepare("UPDATE asal_notification_outbox SET status='retry' WHERE kind='seller_order_paid'").run();
     process.env.SELLER_ORDER_EMAIL = "changed@example.com";

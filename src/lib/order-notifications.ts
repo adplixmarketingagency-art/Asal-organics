@@ -6,8 +6,9 @@ import { usesD1 } from "./cloudflare-db.ts";
 import * as d1 from "./d1-notifications.ts";
 import { customerEmailConfig } from "./customer-acknowledgement.ts";
 import { processAcknowledgements } from "./customer-notifications.ts";
+import { sellerOrderEmail } from "./seller-order-email.ts";
 
-export type Delivery = { from: string; to: string[]; subject: string; text: string };
+export type Delivery = { from: string; to: string[]; subject: string; text: string; html?: string };
 export type Job = { id: string; leaseId: string; attempts: number; delivery: Delivery };
 const MAX_ATTEMPTS = 6;
 // Stop ambiguous delivery retries before Resend's 24-hour deduplication expires.
@@ -37,7 +38,8 @@ export function requireNotificationCron(request: Request, secret = process.env.N
 export function deliveryForOrder(order: { id: string; receipt: string; amountPaise: number }, config: NonNullable<ReturnType<typeof notificationConfig>>): Delivery {
   // Deliberately exclude customer PII from email. The authenticated dashboard holds it.
   return { from: config.from, to: [config.to], subject: `Asal · Paid order ${order.receipt}`,
-    text: `A verified payment of INR ${(order.amountPaise / 100).toFixed(2)} has been received.\n\nOrder: ${order.receipt}\nView items, delivery details and fulfilment:\nhttps://asaliyarkaiangadi.in/admin/orders?order=${order.id}\n\nThis is an owner notification, not a customer receipt.` };
+    text: `A verified payment of INR ${(order.amountPaise / 100).toFixed(2)} has been received.\n\nOrder: ${order.receipt}\nView items, delivery details and fulfilment:\nhttps://asaliyarkaiangadi.in/admin/orders?order=${order.id}\n\nThis is an owner notification, not a customer receipt.`,
+    html: sellerOrderEmail(order) };
 }
 
 export function retryDelay(attempts: number) {
@@ -93,10 +95,11 @@ export async function sendNotification(job: Job, key: string, fetcher: typeof fe
   try {
     // JSONB reorders object keys on read. Canonicalise every send so retries use
     // byte-identical request bodies as well as the same provider idempotency key.
-    const { from, to, subject, text } = job.delivery;
+    const { from, to, subject, text, html } = job.delivery;
     const result = await fetcher("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `asal-paid-${job.id}` },
-      body: JSON.stringify({ from, to, subject, text }), signal: AbortSignal.timeout(10000),
+      // Omit undefined HTML so already-frozen text-only jobs retain their exact bytes.
+      body: JSON.stringify({ from, to, subject, text, html }), signal: AbortSignal.timeout(10000),
     });
     // Provider payloads can include addresses/credentials: never persist them as errors.
     if (!result.ok) return `Email provider returned HTTP ${result.status}. Check provider configuration or retry.`;

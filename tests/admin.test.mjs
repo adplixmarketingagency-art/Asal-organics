@@ -112,6 +112,8 @@ test("email contains a secure dashboard link, not customer contact details", () 
   const message = deliveryForOrder({ id, receipt: "asal_test", amountPaise: 12300, customer: { email: "customer@example.com" } }, notificationConfig(env));
   assert.match(message.text, /INR 123.00/);
   assert.match(message.text, new RegExp(`/admin/orders\\?order=${id}`));
+  assert.match(message.html, /New paid order/);
+  assert.match(message.html, /₹123/);
   assert.equal(JSON.stringify(message).includes("customer@example.com"), false);
 });
 test("provider delivery uses stable idempotency and a frozen payload; rejects unconfirmed responses", async () => {
@@ -129,6 +131,25 @@ test("provider delivery uses stable idempotency and a frozen payload; rejects un
   assert.match(await sendNotification(job, "test-key", async () => Response.json({ error: "secret" }, { status: 429 })), /429/);
   assert.equal((await sendNotification(job, "test-key", async () => Response.json({ error: "secret" }, { status: 400 }))).includes("secret"), false);
   assert.match(await sendNotification(job, "test-key", async () => Response.json({})), /unconfirmed/);
+});
+test("HTML seller alerts retain frozen HTML and byte-identical Resend retries after JSONB key reordering", async () => {
+  const delivery = deliveryForOrder({ id, receipt: "asal_frozen", amountPaise: 12345 }, notificationConfig(env));
+  const job = { id, attempts: 1, leaseId: id, delivery };
+  const bodies = [];
+  const fetcher = async (_url, init) => {
+    assert.equal(init.headers["Idempotency-Key"], `asal-paid-${id}`);
+    bodies.push(init.body);
+    return Response.json({ id: "email-id" });
+  };
+  assert.equal(await sendNotification(job, "test-key", fetcher), null);
+  const reordered = Object.fromEntries(Object.entries(delivery).reverse());
+  assert.equal(await sendNotification({ ...job, attempts: 2, delivery: reordered }, "test-key", fetcher), null);
+  assert.equal(bodies[0], bodies[1]);
+  const sent = JSON.parse(bodies[0]);
+  assert.equal(sent.html, delivery.html);
+  assert.equal(sent.text, delivery.text);
+  assert.match(sent.html, /asal_frozen/);
+  assert.match(sent.html, /₹123\.45/);
 });
 test("outbox processing is bounded, persists outcomes and never claims with missing setup", async () => {
   let count = 0;
