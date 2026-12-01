@@ -36,6 +36,64 @@ afterEach(() => {
 const grant = () => setMetaConsent(true, new Date().toISOString());
 const queuedEvents = () => window.fbq?.queue.filter(args => ["track", "trackCustom"].includes(args[0])) ?? [];
 
+// The real SDK stops draining its queue at revoke; a later queued grant cannot unlock it.
+function loadConsentAwareSdk() {
+  const pixel = window.fbq;
+  const calls = [];
+  let locked = false;
+  function drain() {
+    while (pixel.queue.length && !locked) pixel.callMethod(...pixel.queue.shift());
+  }
+  pixel.callMethod = (...args) => {
+    if (args[0] === "consent") {
+      calls.push(args);
+      locked = args[1] === "revoke";
+      if (!locked) drain();
+    } else if (locked) pixel.queue.push(args);
+    else calls.push(args);
+  };
+  drain();
+  return calls;
+}
+
+test("first opt-in drains initialization and PageView without a consent lock", () => {
+  grant();
+  trackPageView("/");
+  const calls = loadConsentAwareSdk();
+  assert.ok(calls.some(args => args[0] === "init" && args[1] === META_PIXEL_ID));
+  assert.ok(calls.some(args => args[0] === "track" && args[1] === "PageView"));
+  assert.deepEqual(window.fbq.queue, []);
+});
+
+test("latest opt-in supersedes stale startup revokes before SDK loading", () => {
+  grant();
+  setMetaConsent(false);
+  grant();
+  grant();
+  trackPageView("/");
+  const calls = loadConsentAwareSdk();
+  assert.equal(calls.filter(args => args[0] === "init").length, 1);
+  assert.equal(calls.filter(args => args[1] === "PageView").length, 1);
+  assert.equal(calls.some(args => args[1] === "revoke"), false);
+  assert.deepEqual(window.fbq.queue, []);
+});
+
+test("withdrawal before SDK loading locks before initialization and permits later re-consent", () => {
+  grant();
+  trackPageView("/");
+  setMetaConsent(false);
+  const calls = loadConsentAwareSdk();
+  assert.deepEqual(calls, [["consent", "revoke"]]);
+  grant();
+  trackPageView("/");
+  assert.equal(calls.filter(args => args[0] === "init").length, 1);
+  assert.equal(calls.filter(args => args[1] === "PageView").length, 1);
+  assert.deepEqual(window.fbq.queue, []);
+  setMetaConsent(false);
+  trackButtonClick({ target: new Button() });
+  assert.deepEqual(calls.at(-1), ["consent", "revoke"]);
+});
+
 test("no choice, rejection and expired consent never load the Pixel or queue events", () => {
   for (const [marketing, timestamp] of [[false, undefined], [true, new Date(Date.now() - CONSENT_MAX_AGE_MS - 1).toISOString()]]) {
     setMetaConsent(marketing, timestamp);
@@ -102,7 +160,7 @@ test("withdrawal during SDK loading discards queued events and grants before the
   trackButtonClick({ target: new Button() });
   assert.deepEqual(queuedEvents(), []);
   assert.equal(window.fbq.queue.some(args => args[0] === "consent" && args[1] === "grant"), false);
-  assert.deepEqual(window.fbq.queue.at(-1), ["consent", "revoke"]);
+  assert.deepEqual(window.fbq.queue[0], ["consent", "revoke"]);
   assert.ok(cookies.some(value => value.startsWith("_fbp=; Max-Age=0;")));
   assert.ok(cookies.some(value => value.startsWith("_fbc=; Max-Age=0;")));
 });

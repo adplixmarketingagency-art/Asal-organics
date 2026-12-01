@@ -42,12 +42,15 @@ export function setMetaConsent(marketing: boolean, updatedAt?: string) {
   const expires = updatedAt ? Date.parse(updatedAt) + CONSENT_MAX_AGE_MS : 0;
   const allowed = marketing && expires > Date.now() && marketingPagePath(window.location.pathname) !== null;
   allowedUntil = allowed ? expires : 0;
+  // Only the latest consent choice may reach a slow SDK. A queued revoke locks
+  // Meta's queue before it can process a subsequent queued grant.
+  if (window.fbq?.queue) window.fbq.queue = window.fbq.queue.filter((args) =>
+    args[0] !== "consent" && (allowed || (args[0] !== "track" && args[0] !== "trackCustom")));
   if (!allowed) {
     lastPageView = null;
-    // A slow SDK must not replay old events or grants after withdrawal.
-    if (window.fbq?.queue) window.fbq.queue = window.fbq.queue.filter((args) =>
-      args[0] !== "track" && args[0] !== "trackCustom" && !(args[0] === "consent" && args[1] === "grant"));
-    window.fbq?.("consent", "revoke");
+    // If it is still loading, revoke before even the queued initialization.
+    if (window.fbq && !window.fbq.callMethod) window.fbq.queue.unshift(["consent", "revoke"]);
+    else window.fbq?.("consent", "revoke");
     clearMetaCookies();
     return;
   }
@@ -62,7 +65,6 @@ export function setMetaConsent(marketing: boolean, updatedAt?: string) {
     pixel.version = "2.0";
     window.fbq = pixel;
     window._fbq = pixel;
-    pixel("consent", "revoke");
     // Keep events explicit: no automatic form scraping, matching, or button text.
     pixel("set", "autoConfig", false, META_PIXEL_ID);
     pixel("init", META_PIXEL_ID);
