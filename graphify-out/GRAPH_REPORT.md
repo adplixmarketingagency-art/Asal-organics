@@ -1,7 +1,7 @@
 # Graph Report - Asal  (2026-12-01)
 
 ## Corpus Check
-- 158 files · ~73,643 words
+- 158 files · ~73,621 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 3, .jsonc 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 302,177 input · 900 output
 
 ## Graph Freshness
-- Built from commit: `c444453b`
+- Built from commit: `77e3d41d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -61,24 +61,24 @@
 2. `withDatabase()` - 27 edges
 3. `next` - 27 edges
 4. `lucide-react` - 26 edges
-5. `usesD1()` - 23 edges
-6. `cloudflareDatabase()` - 23 edges
+5. `cloudflareDatabase()` - 23 edges
+6. `usesD1()` - 23 edges
 7. `server-only` - 23 edges
 8. `buildCustomerAcknowledgement()` - 21 edges
 9. `useCart()` - 20 edges
-10. `isRecord()` - 20 edges
+10. `Storefront()` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `grant()` --calls--> `setMetaConsent()`  [EXTRACTED]
-  tests/meta-pixel.test.mjs → src/lib/meta-pixel.ts
 - `fixture()` --calls--> `createCustomMasalaHandler()`  [EXTRACTED]
   tests/custom-masala-requests.test.mjs → src/lib/custom-masala-handlers.ts
+- `fixture()` --calls--> `createRazorpayWebhookHandler()`  [EXTRACTED]
+  tests/webhooks.test.mjs → src/lib/webhook-handlers.ts
 - `fetch()` --calls--> `boundWorkerRequest()`  [EXTRACTED]
   worker.js → src/lib/worker-request.ts
 - `price()` --calls--> `getCartSummary()`  [EXTRACTED]
   tests/checkout-pricing.test.mjs → src/lib/cart.ts
-- `fixture()` --calls--> `createRazorpayWebhookHandler()`  [EXTRACTED]
-  tests/webhooks.test.mjs → src/lib/webhook-handlers.ts
+- `grant()` --calls--> `setMetaConsent()`  [EXTRACTED]
+  tests/meta-pixel.test.mjs → src/lib/meta-pixel.ts
 
 ## Import Cycles
 - None detected.

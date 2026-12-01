@@ -7,7 +7,6 @@
   .cookie-choice { background: #f1f5f0; border: 1px solid #c9d7cb; color: var(--green); gap: 10px; }
   .cookie-choice:hover { background: #e4ece3; }
   .cookie-actions .button { padding-inline: 16px; font-size: var(--text-small); white-space: nowrap; }
-  .cookie-settings-link { grid-column: 1 / -1; text-decoration: underline; text-underline-offset: 4px; min-height: 36px; font-size: var(--text-small); }
   .cookie-settings-trigger { position: fixed; left: 16px; bottom: 12px; z-index: 40; border: 1px solid #c9d7cb; border-radius: 4px; background: white; color: var(--green); padding: 9px 14px; min-height: 44px; font-size: var(--text-small); box-shadow: 0 2px 10px #173f3410; }
   .cookie-storage-warning { position: fixed; z-index: 130; bottom: 68px; left: 16px; max-width: min(420px, calc(100vw - 32px)); padding: 14px 18px; border: 1px solid var(--line); background: white; font-size: var(--text-small); }
   .cookie-preferences > div > p { margin-block: 12px; }

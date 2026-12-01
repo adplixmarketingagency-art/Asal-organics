@@ -94,9 +94,8 @@ function PrivacyControls({ ready, consent, settingsOpen, onClose, storageWarning
         <p>We use essential storage to remember your bag and privacy choices. With your permission, Meta marketing cookies help us measure ads and show relevant Asal offers. <Link href="/privacy">Read our privacy policy</Link>.</p>
       </div>
       <div className="cookie-actions">
-        <button type="button" className="button cookie-choice" onClick={() => setMarketing(false)}>Reject marketing</button>
-        <button type="button" className="button cookie-choice" onClick={() => setMarketing(true)}>Allow marketing</button>
-        <button type="button" className="cookie-settings-link" onClick={openSettings}>Manage preferences</button>
+        <button type="button" className="button cookie-choice" onClick={() => setMarketing(false)}>Reject</button>
+        <button type="button" className="button button-green" onClick={() => setMarketing(true)}>Allow</button>
       </div>
     </section> : <button type="button" className="cookie-settings-trigger" onClick={openSettings}>Cookie settings</button>}
     {storageWarning && <p className="cookie-storage-warning" role="status">{storageWarning}</p>}
