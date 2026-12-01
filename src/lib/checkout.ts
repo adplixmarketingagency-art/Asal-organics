@@ -1,6 +1,7 @@
 import { getProductVariant, productVariants } from "../content/products.ts";
 import { getCartSummary, isRecord, MAX_ITEM_QUANTITY, type CartItem } from "./cart.ts";
 import { getCheckoutPricing, type CheckoutPricing } from "./checkout-pricing.ts";
+import { readOrderConsent, type OrderConsent } from "./privacy-consent.ts";
 
 export const INDIAN_STATES = [
   "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
@@ -23,6 +24,7 @@ export type CheckoutDetails = {
   country: string;
 };
 export type CheckoutErrors = Partial<Record<keyof CheckoutDetails, string>>;
+export type ConsentedCustomer = CheckoutDetails & { privacyConsent: OrderConsent };
 export const EMPTY_CHECKOUT_DETAILS: CheckoutDetails = {
   fullName: "", email: "", phone: "", address: "", apartment: "", city: "", state: "", pincode: "", country: "IN",
 };
@@ -54,7 +56,7 @@ export function validateCheckoutDetails(value: unknown): { details: CheckoutDeta
 export type CheckoutReview = {
   status: "review_ready";
   currency: "INR";
-  customer: CheckoutDetails;
+  customer: ConsentedCustomer;
   summary: ReturnType<typeof getCartSummary>;
   pricing: CheckoutPricing;
   payment: { provider: "razorpay"; enabled: false };
@@ -87,11 +89,13 @@ export function prepareCheckoutReview(value: unknown): ReviewResult {
   }
   const { details, errors } = validateCheckoutDetails(value.customer);
   if (Object.keys(errors).length) return { ok: false, error: "Please check your delivery details.", fieldErrors: errors };
+  const consent = readOrderConsent(value.consent);
+  if (!consent) return { ok: false, error: "Please read and accept the current privacy policy before continuing." };
   const summary = getCartSummary(items);
   return {
     ok: true,
     review: {
-      status: "review_ready", currency: "INR", customer: details, summary,
+      status: "review_ready", currency: "INR", customer: { ...details, privacyConsent: consent }, summary,
       pricing: getCheckoutPricing(summary), payment: { provider: "razorpay", enabled: false },
     },
   };

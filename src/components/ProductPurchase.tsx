@@ -24,7 +24,7 @@ export function ProductPurchase({ product }: { product: Product }) {
     <p className="product-page-price" aria-live="polite">{variant ? formatPrice(variant.price) : "Price pending"}</p>
     {variant && <QuantityStepper label={product.name} value={quantity} onChange={setQuantity} />}
     <p className="product-tax-note">{productTaxNote}</p>
-    <button className="button button-green full-width" disabled={!ready || !variant} onClick={() => addItem(product.id, variant?.id, quantity)}>
+    <button className="button button-green full-width" data-analytics="add_to_bag" disabled={!ready || !variant} onClick={() => addItem(product.id, variant?.id, quantity)}>
       <ShoppingBag size={18} />{variant ? `Add ${variant.size} to bag` : "Pack price to be confirmed"}
     </button>
     <noscript><p>Enable JavaScript to prepare a bag. All pack information is available in the table.</p></noscript>

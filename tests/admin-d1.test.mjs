@@ -1,3 +1,4 @@
+import { orderConsent } from "./helpers/privacy.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -65,9 +66,10 @@ test("D1: real SQLite order transactions, notification leases, sessions and dist
     process.env.ORDER_STORAGE = "d1";
     const customer = { fullName: "Synthetic D1 Test", phone: "9876543210", email: "synthetic@example.com", address: "12 Test Street", apartment: "",
       city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "IN" };
-    const review = prepareCheckoutReview({ customer, items: [{ productId: "sesame", quantity: 2 }] }).review;
+    const review = prepareCheckoutReview({ consent: orderConsent, customer, items: [{ productId: "sesame", quantity: 2 }] }).review;
     const order = await createPendingOrder(review, "synthetic-d1-order");
     assert.equal(order.amountPaise, 116900);
+    assert.deepEqual((await getOrder(order.id)).customer.privacyConsent, review.customer.privacyConsent);
     assert.deepEqual((await getOrder(order.id)).pricing, review.pricing);
     assert.deepEqual((await getAdminOrder(order.id)).pricing, review.pricing);
     // Rows created before this feature must not receive a guessed breakdown.

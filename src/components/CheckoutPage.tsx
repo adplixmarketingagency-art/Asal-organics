@@ -9,6 +9,9 @@ import { isRecord } from "@/lib/cart";
 import { CommerceLayout, EmptyBag, OrderSummary } from "./CommerceLayout";
 import { useCart } from "./CartProvider";
 import { CheckoutContactFields } from "./CheckoutContactFields";
+import { CheckoutPrivacyConsent } from "./CheckoutPrivacyConsent";
+import { usePrivacy } from "./PrivacyProvider";
+import { PRIVACY_POLICY_VERSION } from "@/lib/privacy-consent";
 
 type PaymentConfirmation = {
   razorpay_payment_id: string;
@@ -29,6 +32,9 @@ async function paymentRequest(url: string, body: unknown) {
 }
 
 export function CheckoutPage() {
+  const { marketing } = usePrivacy();
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [privacyError, setPrivacyError] = useState("");
   const { ready, items, summary, storageWarning, checkoutDetails, setCheckoutDetails, removePurchasedItems } = useCart();
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [error, setError] = useState("");
@@ -101,9 +107,14 @@ export function CheckoutPage() {
     const validation = validateCheckoutDetails(checkoutDetails);
     setErrors(validation.errors);
     setError("");
+    setPrivacyError(privacyAccepted ? "" : "Please read and accept the privacy policy.");
     if (Object.keys(validation.errors).length) {
       setError("Please check the highlighted delivery details.");
       focusFirstError(validation.errors);
+      return;
+    }
+    if (!privacyAccepted) {
+      formRef.current?.querySelector<HTMLInputElement>('[name="privacyAccepted"]')?.focus();
       return;
     }
     const controller = new AbortController();
@@ -113,7 +124,8 @@ export function CheckoutPage() {
     try {
       const response = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items, customer: validation.details }), signal: controller.signal,
+        body: JSON.stringify({ items, customer: validation.details,
+          consent: { privacyAccepted, policyVersion: PRIVACY_POLICY_VERSION, marketing } }), signal: controller.signal,
       });
       const result: unknown = await response.json();
       if (!response.ok) {
@@ -163,14 +175,15 @@ export function CheckoutPage() {
   }
 
   async function startPayment() {
-    if (!currentReview || paymentLock.current || confirmation || !paymentSettings?.enabled) return;
+    if (!currentReview || !privacyAccepted || paymentLock.current || confirmation || !paymentSettings?.enabled) return;
     paymentLock.current = true;
     setPaymentPending(true);
     setError("");
     paymentReview.current = currentReview;
     try {
       if (typeof window.Razorpay !== "function") throw new Error("Secure payment checkout is still loading. Please try again.");
-      const result = await paymentRequest("/api/create-order", { items, customer: currentReview.customer });
+      const result = await paymentRequest("/api/create-order", { items, customer: currentReview.customer,
+        consent: { privacyAccepted, policyVersion: PRIVACY_POLICY_VERSION, marketing } });
       if (!mounted.current) { unlockPayment(); return; }
       if (typeof result.order_id !== "string" || typeof result.orderToken !== "string" || typeof result.key_id !== "string" ||
         typeof result.amount !== "number" || result.currency !== "INR" || result.mode !== paymentSettings.mode ||
@@ -245,7 +258,7 @@ export function CheckoutPage() {
             </div>
             {error && <p className="form-error-banner" role="alert">{error}</p>}
             {settingsError && <div className="form-error-banner" role="alert"><p>{settingsError}</p><button type="button" className="text-link" onClick={() => setSettingsAttempt((attempt) => attempt + 1)}>Retry payment availability</button></div>}
-            <button className="button button-green full-width" onClick={() => confirmation ? verifyPayment(confirmation) : startPayment()}
+            <button className="button button-green full-width" data-analytics="start_payment" onClick={() => confirmation ? verifyPayment(confirmation) : startPayment()}
               disabled={paymentPending || !paymentSettings?.enabled || (!confirmation && !scriptReady)} aria-describedby="payment-caption">
               {paymentPending ? "Processing secure payment…" : confirmation ? "Retry payment verification" : settingsError ? "Payment availability could not be checked" : !paymentSettings ? "Checking payment availability…" : !paymentSettings.enabled ? "Payments not configured" : !scriptReady ? "Loading Razorpay…" : paymentSettings.mode === "test" ? "Pay with Razorpay · Test mode" : "Continue to secure payment"} <CreditCard size={18} />
             </button>
@@ -261,7 +274,8 @@ export function CheckoutPage() {
               <legend className="sr-only">Contact and delivery details</legend>
               <CheckoutContactFields details={checkoutDetails} errors={errors} onChange={updateField} />
               <div className="delivery-note"><MapPin size={18} /><p>₹49 delivery per order, including applicable delivery GST. India addresses only; delivery eligibility must be confirmed before live orders.</p></div>
-              <button type="submit" className="button button-green full-width">{pending ? "Checking your details…" : "Review checkout"}<ArrowRight size={18} /></button>
+              <CheckoutPrivacyConsent accepted={privacyAccepted} onChange={(accepted) => { setPrivacyAccepted(accepted); setPrivacyError(""); }} error={privacyError} />
+              <button type="submit" className="button button-green full-width" data-analytics="review_checkout">{pending ? "Checking your details…" : "Review checkout"}<ArrowRight size={18} /></button>
             </fieldset>
             <Link href="/cart" className="text-link back-to-bag"><ArrowLeft size={16} />Back to your bag</Link>
           </form>}

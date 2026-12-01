@@ -1,3 +1,4 @@
+import { orderConsent } from "./helpers/privacy.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prepareCheckoutReview, validateCheckoutDetails } from "../src/lib/checkout.ts";
@@ -8,7 +9,7 @@ const customer = {
   fullName: "Test Customer", email: "checkout@example.com", phone: "+91 98765 43210",
   address: "12 Test Street", apartment: "", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "IN",
 };
-const payload = { customer, items: [{ productId: "sesame", quantity: 2 }, { productId: "groundnut", quantity: 1 }] };
+const payload = { consent: orderConsent, customer, items: [{ productId: "sesame", quantity: 2 }, { productId: "groundnut", quantity: 1 }] };
 
 test("valid Indian address and phone are normalized without altering the input", () => {
   const result = validateCheckoutDetails({ ...customer, fullName: "  Test Customer  " });
@@ -75,7 +76,7 @@ test("checkout strictly rejects empty, unknown, duplicate and invalid cart lines
     [{ productId: "sesame", quantity: 1.5 }], [{ productId: "sesame", quantity: 100 }],
     [{ productId: "sesame", quantity: "1" }], [null],
     [{ productId: "sesame", quantity: 1 }, { productId: "sesame", quantity: 2 }],
-  ]) assert.equal(prepareCheckoutReview({ customer, items }).ok, false);
+  ]) assert.equal(prepareCheckoutReview({ consent: orderConsent, customer, items }).ok, false);
 });
 
 test("checkout API validates and returns a no-store review", async () => {
@@ -108,12 +109,12 @@ test("checkout API rejects invalid content, JSON, sizes and details", async () =
 
 test("server rejects retired products even with a forged size", () => {
   for (const productId of ["sunflower", "almond", "castor"]) {
-    assert.equal(prepareCheckoutReview({ customer, items: [{ productId, quantity: 1, size: "1 kg" }] }).ok, false);
+    assert.equal(prepareCheckoutReview({ consent: orderConsent, customer, items: [{ productId, quantity: 1, size: "1 kg" }] }).ok, false);
   }
 });
 
 test("review prices confirmed grain packs on the server, ignoring forged prices", () => {
-  const result = prepareCheckoutReview({ customer, items: [
+  const result = prepareCheckoutReview({ consent: orderConsent, customer, items: [
     { productId: "ragi", variantId: "ragi:500g", quantity: 2, price: 1 },
     { productId: "bajra", variantId: "bajra:500g", quantity: 1, price: 1 },
   ] });
@@ -123,7 +124,7 @@ test("review prices confirmed grain packs on the server, ignoring forged prices"
 });
 
 test("review accepts distinct packs, uses server prices and returns canonical variants", () => {
-  const result = prepareCheckoutReview({ customer, items: [
+  const result = prepareCheckoutReview({ consent: orderConsent, customer, items: [
     { productId: "groundnut", variantId: "groundnut:500ml", quantity: 2, price: 1 },
     { productId: "groundnut", variantId: "groundnut:1l", quantity: 1 },
     { productId: "curry-masala", variantId: "curry-masala:250g", quantity: 1, size: "5 Litres" },
@@ -136,16 +137,16 @@ test("review accepts distinct packs, uses server prices and returns canonical va
 
 test("review rejects forged, cross-product, null and duplicate pack IDs", () => {
   for (const variantId of ["sesame:500ml", "groundnut:100ml", "", null, 1, {}]) {
-    assert.equal(prepareCheckoutReview({ customer, items: [{ productId: "groundnut", variantId, quantity: 1 }] }).ok, false);
+    assert.equal(prepareCheckoutReview({ consent: orderConsent, customer, items: [{ productId: "groundnut", variantId, quantity: 1 }] }).ok, false);
   }
-  assert.equal(prepareCheckoutReview({ customer, items: [
+  assert.equal(prepareCheckoutReview({ consent: orderConsent, customer, items: [
     { productId: "groundnut", quantity: 1 },
     { productId: "groundnut", variantId: "groundnut:1l", quantity: 1 },
   ] }).ok, false);
 });
 
 test("checkout accepts wood-pressed packs at server prices and rejects swapping pressing methods", () => {
-  const result = prepareCheckoutReview({ customer, items: [
+  const result = prepareCheckoutReview({ consent: orderConsent, customer, items: [
     { productId: "groundnut", variantId: "groundnut:500ml", quantity: 1 },
     { productId: "wood-groundnut", variantId: "wood-groundnut:500ml", quantity: 1, price: 1 },
     { productId: "wood-sesame", variantId: "wood-sesame:2l", quantity: 1, unitPricePaise: 1 },
@@ -157,12 +158,12 @@ test("checkout accepts wood-pressed packs at server prices and rejects swapping 
     ["groundnut", "wood-groundnut", "wood-sesame", "wood-coconut"]);
   for (const [productId, variantId] of [
     ["wood-groundnut", "groundnut:500ml"], ["groundnut", "wood-groundnut:500ml"],
-  ]) assert.equal(prepareCheckoutReview({ customer, items: [{ productId, variantId, quantity: 1 }] }).ok, false);
+  ]) assert.equal(prepareCheckoutReview({ consent: orderConsent, customer, items: [{ productId, variantId, quantity: 1 }] }).ok, false);
 });
 
 test("review supports all distinct packs, but never more than the catalogue", () => {
   const items = productVariants.map(({ productId, id: variantId }) => ({ productId, variantId, quantity: 1 }));
   assert.ok(items.length > 17);
-  assert.equal(prepareCheckoutReview({ customer, items }).ok, true);
-  assert.equal(prepareCheckoutReview({ customer, items: [...items, items[0]] }).ok, false);
+  assert.equal(prepareCheckoutReview({ consent: orderConsent, customer, items }).ok, true);
+  assert.equal(prepareCheckoutReview({ consent: orderConsent, customer, items: [...items, items[0]] }).ok, false);
 });

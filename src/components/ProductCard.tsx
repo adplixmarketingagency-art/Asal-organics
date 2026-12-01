@@ -47,7 +47,7 @@ export function ProductCard({ product, saved, onSave, onExplore }: {
             <div className="product-price"><strong aria-live="polite">{variant ? formatPrice(variant.price) : "Price pending"}</strong></div>
             {variant && <QuantityStepper label={product.name} value={quantity} onChange={setQuantity} />}
           </div>
-          <button className="product-add" onClick={() => addItem(product.id, variant?.id, quantity)} disabled={!ready || !variant} aria-label={`Add ${quantity}${quantity > 1 ? " ×" : ""} ${variant ? `${variant.size} ` : ""}${product.name} to bag`}>
+          <button className="product-add" data-analytics="add_to_bag" onClick={() => addItem(product.id, variant?.id, quantity)} disabled={!ready || !variant} aria-label={`Add ${quantity}${quantity > 1 ? " ×" : ""} ${variant ? `${variant.size} ` : ""}${product.name} to bag`}>
             {variant ? <>Add to bag <Plus size={15} /></> : "Unavailable"}
           </button>
         </div>

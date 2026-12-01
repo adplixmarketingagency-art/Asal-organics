@@ -1,0 +1,40 @@
+@layer components {
+  .cookie-banner { position: fixed; z-index: 120; bottom: 20px; left: 20px; right: 20px; max-width: 1040px; margin-inline: auto; padding: 24px 28px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 32px #173f3426; display: grid; grid-template-columns: 1fr auto; gap: 28px; }
+  .cookie-banner h2 { font-size: 1.5rem; letter-spacing: -.4px; margin-bottom: 10px; }
+  .cookie-banner p, .cookie-preferences p { font-size: var(--text-small); line-height: 1.7; }
+  .cookie-banner a, .cookie-preferences a, .checkout-privacy a, .checkout-privacy > p button { text-decoration: underline; text-underline-offset: 3px; }
+  .cookie-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: center; }
+  .cookie-choice { background: #f1f5f0; border: 1px solid #c9d7cb; color: var(--green); gap: 10px; }
+  .cookie-choice:hover { background: #e4ece3; }
+  .cookie-actions .button { padding-inline: 16px; font-size: var(--text-small); white-space: nowrap; }
+  .cookie-settings-link { grid-column: 1 / -1; text-decoration: underline; text-underline-offset: 4px; min-height: 36px; font-size: var(--text-small); }
+  .cookie-settings-trigger { position: fixed; left: 16px; bottom: 12px; z-index: 40; border: 1px solid #c9d7cb; border-radius: 4px; background: white; color: var(--green); padding: 9px 14px; min-height: 44px; font-size: var(--text-small); box-shadow: 0 2px 10px #173f3410; }
+  .cookie-storage-warning { position: fixed; z-index: 130; bottom: 68px; left: 16px; max-width: min(420px, calc(100vw - 32px)); padding: 14px 18px; border: 1px solid var(--line); background: white; font-size: var(--text-small); }
+  .cookie-preferences > div > p { margin-block: 12px; }
+  .cookie-category { padding-block: 20px; border-block: 1px solid var(--line); margin-block: 18px; }
+  .cookie-category p { margin-top: 7px; color: #526457; }
+  .cookie-preferences-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .privacy-check { display: flex; align-items: flex-start; gap: 12px; font-size: var(--text-small); line-height: 1.75; cursor: pointer; }
+  .privacy-check input { appearance: auto; flex: 0 0 19px; width: 19px; height: 19px; min-height: 0; margin: 4px 0 0; padding: 0; accent-color: var(--green); }
+  .privacy-check > span > span { display: block; margin-top: 5px; }
+  .checkout-privacy { padding: 20px 0; border-top: 1px solid var(--line); margin-top: 22px; }
+  .checkout-privacy .privacy-check + .privacy-check { margin-top: 18px; }
+  .checkout-privacy > p { font-size: var(--text-small); color: #526457; margin-top: 12px; }
+  .checkout-privacy > p button { padding: 0; font-size: inherit; }
+  .privacy-error { color: #9b302a; font-size: var(--text-small); margin: 6px 0 16px 31px; }
+  .privacy-content { max-width: 900px; padding-block: 60px 110px; }
+  .privacy-content h1 { font-size: clamp(2.5rem, 6vw, 4rem); margin-bottom: 18px; }
+  .privacy-content h2 { font-size: 1.65rem; letter-spacing: -.3px; margin-block: 30px 14px; }
+  .privacy-content p, .privacy-content li { line-height: 1.85; margin-bottom: 16px; }
+  .privacy-content a { color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
+}
+
+@layer responsive {
+  @media (max-width: 760px) {
+    .cookie-banner { left: 12px; right: 12px; bottom: 12px; padding: 20px; grid-template-columns: 1fr; gap: 14px; max-height: calc(100svh - 24px); overflow-y: auto; }
+    .cookie-banner h2 { font-size: 1.375rem; }
+    .cookie-actions { grid-template-columns: 1fr 1fr; }
+    .cookie-actions .button { padding-inline: 10px; white-space: normal; }
+    .cookie-preferences-actions > button { flex: 1 1 180px; }
+  }
+}

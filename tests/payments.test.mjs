@@ -1,3 +1,4 @@
+import { orderConsent } from "./helpers/privacy.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -13,7 +14,7 @@ const customer = {
   address: "12 Test Street", apartment: "", city: "Chennai",
   state: "Tamil Nadu", pincode: "600001", country: "IN",
 };
-const checkout = { customer, items: [{ productId: "sesame", quantity: 2 }, { productId: "groundnut", quantity: 1 }] };
+const checkout = { consent: orderConsent, customer, items: [{ productId: "sesame", quantity: 2 }, { productId: "groundnut", quantity: 1 }] };
 const order = { orderId: "order_test123", merchantOrderId: null, amount: 158900, currency: "INR", mode: "test" };
 const captured = { id: "pay_test123", order_id: order.orderId, amount: order.amount, currency: "INR", status: "captured" };
 const config = { enabled: true, mode: "test", keyId: "rzp_test_dummy", keySecret: secret, databaseUrl: "", webhookSecret: "", catalogueApproved: false, purchaseTotalApproved: false };
@@ -208,7 +209,7 @@ test("live creation uses the configured included-GST total for mixed products", 
     paymentConfig: () => ({ ...config, mode: "live" }),
     createPendingOrder: async (review) => { savedReview = review; return { id: "merchant-order-test" }; },
   });
-  const response = await api.createOrder(request({ customer,
+  const response = await api.createOrder(request({ consent: orderConsent, customer,
     items: [{ productId: "groundnut", quantity: 1 }, { productId: "paneer", quantity: 1 }] }));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).amount, 137900);
@@ -223,7 +224,7 @@ test("live creation uses the configured included-GST total for mixed products", 
 
 test("create sends the selected pack total to Razorpay and signs that exact amount", async () => {
   const api = fixture();
-  const response = await api.createOrder(request({ customer, items: [
+  const response = await api.createOrder(request({ consent: orderConsent, customer, items: [
     { productId: "groundnut", variantId: "groundnut:500ml", quantity: 2, price: 1 },
     { productId: "curry-masala", variantId: "curry-masala:250g", quantity: 1, unitPricePaise: 1 },
   ] }));
@@ -237,14 +238,14 @@ test("create sends the selected pack total to Razorpay and signs that exact amou
 test("create rejects forged pack IDs before contacting Razorpay", async () => {
   for (const variantId of ["sesame:500ml", "groundnut:1ml", null]) {
     const api = fixture();
-    assert.equal((await api.createOrder(request({ customer, items: [{ productId: "groundnut", variantId, quantity: 1 }] }))).status, 422);
+    assert.equal((await api.createOrder(request({ consent: orderConsent, customer, items: [{ productId: "groundnut", variantId, quantity: 1 }] }))).status, 422);
     assert.deepEqual(api.calls, []);
   }
 });
 
 test("wood-pressed order creation uses canonical pack prices without conflating cold-pressed oils", async () => {
   const api = fixture();
-  const response = await api.createOrder(request({ customer, items: [
+  const response = await api.createOrder(request({ consent: orderConsent, customer, items: [
     { productId: "groundnut", variantId: "groundnut:500ml", quantity: 1 },
     { productId: "wood-groundnut", variantId: "wood-groundnut:500ml", quantity: 1, price: 1 },
     { productId: "wood-sesame", variantId: "wood-sesame:2l", quantity: 1 },
@@ -255,7 +256,7 @@ test("wood-pressed order creation uses canonical pack prices without conflating 
   assert.equal(api.calls[0].amount, 169000);
   assert.equal(readPaymentOrder(body.orderToken, secret).amount, 169000);
   const invalid = fixture();
-  assert.equal((await invalid.createOrder(request({ customer, items: [
+  assert.equal((await invalid.createOrder(request({ consent: orderConsent, customer, items: [
     { productId: "wood-groundnut", variantId: "groundnut:500ml", quantity: 1 },
   ] }))).status, 422);
   assert.deepEqual(invalid.calls, []);

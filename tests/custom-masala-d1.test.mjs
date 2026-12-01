@@ -1,3 +1,4 @@
+import { orderConsent } from "./helpers/privacy.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -24,17 +25,21 @@ test("D1 custom requests save immutable recipes, appear in admin and cannot beco
     process.env.ORDER_STORAGE = "d1";
     const customer = { fullName: "Synthetic Custom Customer", email: "", phone: "9876543210", address: "12 Test Street",
       apartment: "", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "IN" };
-    const input = { requestId: crypto.randomUUID(), quantities: { coriander: "100", "chilli-long": "200" }, otherIngredients: "Pepper 50 g", customer };
+    const input = { consent: orderConsent, requestId: crypto.randomUUID(), quantities: { coriander: "100", "chilli-long": "200" }, otherIngredients: "Pepper 50 g", customer };
     const prepared = prepareCustomMasalaRequest(input).request;
     const saved = await saveCustomMasalaRequest(prepared);
     assert.equal((await saveCustomMasalaRequest(prepared)).id, saved.id);
+    const retry = prepareCustomMasalaRequest({ ...input, consent: { ...orderConsent, marketing: true } }).request;
+    const replayed = await saveCustomMasalaRequest(retry);
+    assert.deepEqual(replayed.customer.privacyConsent, prepared.customer.privacyConsent, "retries retain the consent recorded with the original request");
     assert.equal((await db.prepare("SELECT count(*) AS n FROM asal_orders").first()).n, 1);
     const detail = await getAdminOrder(saved.id);
     assert.equal(detail.orderKind, "custom");
     assert.equal(detail.status, "pending");
     assert.equal(detail.amountPaise, 10100);
     assert.deepEqual(detail.customRecipe, prepared.recipe);
-    assert.deepEqual(detail.customer, customer);
+    assert.deepEqual(detail.customer, prepared.customer);
+    assert.equal(detail.customer.privacyConsent.marketing, false);
     assert.equal(detail.paymentId, null);
     assert.equal(detail.notification, null);
     const list = await listAdminOrders({ filter: "custom", page: 1, search: "" });

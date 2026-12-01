@@ -81,6 +81,6 @@ export default async function ProductPage({ params }: Props) {
         <Link href="/#collection" className="text-link"><ArrowLeft size={16} />All products at {siteName}</Link>
       </section>
     </main>
-    <footer className="commerce-footer section-wrap"><span>{siteName} · <span lang="ta">அசல் இயற்கை அங்காடி</span></span><Link href={woodOilsPath}>Browse wood-pressed oils</Link></footer>
+    <footer className="commerce-footer section-wrap"><span>{siteName} · <span lang="ta">அசல் இயற்கை அங்காடி</span></span><Link href="/privacy">Privacy policy</Link><Link href={woodOilsPath}>Browse wood-pressed oils</Link></footer>
   </div>;
 }

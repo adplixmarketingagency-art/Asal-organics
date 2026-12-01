@@ -1,3 +1,4 @@
+import { orderConsent } from "./helpers/privacy.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prepareCustomMasalaRequest } from "../src/lib/custom-masala-request.ts";
@@ -7,7 +8,7 @@ import { savedCustomMasalaWhatsAppUrl } from "../src/lib/custom-masala.ts";
 const requestId = "7dcfc4de-8927-4e6e-9f01-042f6e93fbcd";
 const customer = { fullName: "Synthetic Customer", phone: "+91 9876543210", email: "",
   address: "12 Test Street", apartment: "Near test park", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "IN" };
-const body = { requestId, quantities: { coriander: "100", "chilli-long": "200" }, otherIngredients: "Pepper 50 g", customer };
+const body = { consent: orderConsent, requestId, quantities: { coriander: "100", "chilli-long": "200" }, otherIngredients: "Pepper 50 g", customer };
 const request = (value = body, headers = {}) => new Request("http://localhost:3102/api/custom-masala", {
   method: "POST", headers: { Origin: "http://localhost:3102", "Content-Type": "application/json", ...headers },
   body: JSON.stringify(value),
@@ -35,8 +36,8 @@ test("custom request recomputes recipe, preserves note and ignores forged money"
   assert.equal(result.request.customer.fullName, customer.fullName);
   assert.equal(result.request.customer.phone, "9876543210");
   assert.equal(result.request.customer.address, customer.address);
-  assert.equal(prepareCustomMasalaRequest({ requestId, quantities: {}, otherIngredients: "Pepper only", customer }).ok, true);
-  assert.equal(prepareCustomMasalaRequest({ requestId, quantities: {}, otherIngredients: "", customer }).ok, false);
+  assert.equal(prepareCustomMasalaRequest({ consent: orderConsent, requestId, quantities: {}, otherIngredients: "Pepper only", customer }).ok, true);
+  assert.equal(prepareCustomMasalaRequest({ consent: orderConsent, requestId, quantities: {}, otherIngredients: "", customer }).ok, false);
 });
 
 test("custom order requires a real name, phone and full delivery address; email stays optional", () => {

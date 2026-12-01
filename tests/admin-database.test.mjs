@@ -1,3 +1,4 @@
+import { orderConsent } from "./helpers/privacy.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -10,7 +11,7 @@ test("PostgreSQL: durable paid orders, fulfilment concurrency and notification l
   const { prepareCheckoutReview } = await import("../src/lib/checkout.ts");
   const customer = { fullName: "Synthetic Test Owner Order", phone: "9876543210", email: "synthetic@example.com",
     address: "12 Test Street", apartment: "", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "IN" };
-  const review = prepareCheckoutReview({ customer, items: [{ productId: "sesame", quantity: 2 }] }).review;
+  const review = prepareCheckoutReview({ consent: orderConsent, customer, items: [{ productId: "sesame", quantity: 2 }] }).review;
   const receipt = `test_${crypto.randomUUID().slice(0, 20)}`;
   const order = await createPendingOrder(review, receipt);
   const savedFetch = globalThis.fetch;

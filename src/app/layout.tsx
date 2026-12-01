@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { CartProvider } from "@/components/CartProvider";
 import { BrandIntro } from "@/components/BrandIntro";
+import { PrivacyProvider } from "@/components/PrivacyProvider";
 import { homeDescription, homeTitle, siteKeywords, siteName, siteUrl } from "@/lib/seo";
 import "./globals.css";
 import "./commerce.css";
 import "./heritage.css";
 import "./imagery.css";
+import "./privacy.css";
 
 const manrope = localFont({
   src: [{ path: "../../public/fonts/manrope-variable.ttf", weight: "200 800" }],
@@ -57,5 +59,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-scroll-behavior="smooth" className={`${manrope.variable} ${lora.variable} ${tamil.variable}`}><body><BrandIntro /><CartProvider>{children}</CartProvider></body></html>;
+  return <html lang="en" data-scroll-behavior="smooth" className={`${manrope.variable} ${lora.variable} ${tamil.variable}`}><body><BrandIntro /><PrivacyProvider><CartProvider>{children}</CartProvider></PrivacyProvider></body></html>;
 }

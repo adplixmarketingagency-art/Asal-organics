@@ -4,7 +4,7 @@ import { cloudflareDatabase, usesD1 } from "./cloudflare-db.ts";
 import { withDatabase } from "./orders.ts";
 import { AdminError } from "./admin-auth.ts";
 import type { CustomMasalaRecipe, CustomMasalaRequest, SavedCustomMasalaRequest } from "./custom-masala-request.ts";
-import type { CheckoutDetails } from "./checkout.ts";
+import { EMPTY_CHECKOUT_DETAILS, type CheckoutDetails } from "./checkout.ts";
 
 /** Durable limits, separate from owner login; no raw IPs retained. */
 export async function allowCustomMasalaRequest(ip: string, now = Math.floor(Date.now() / 1000)) {
@@ -64,7 +64,7 @@ export async function saveCustomMasalaRequest(prepared: CustomMasalaRequest): Pr
     ? JSON.parse(stored.customer) as CheckoutDetails : stored?.customer;
   // Compare canonical values rather than JSON key order (JSONB may reorder keys).
   if (!stored || stored.orderKind !== "custom" || !storedRecipe || !storedCustomer ||
-    Object.keys(customer).some((key) => storedCustomer[key as keyof CheckoutDetails] !== customer[key as keyof CheckoutDetails]) ||
+    Object.keys(EMPTY_CHECKOUT_DETAILS).some((key) => storedCustomer[key as keyof CheckoutDetails] !== customer[key as keyof CheckoutDetails]) ||
     storedRecipe.otherIngredients !== recipe.otherIngredients ||
     storedRecipe.totalPaise !== recipe.totalPaise || storedRecipe.totalGrams !== recipe.totalGrams ||
     storedRecipe.ingredientsPaise !== recipe.ingredientsPaise || storedRecipe.grindingPaise !== recipe.grindingPaise ||
@@ -72,5 +72,6 @@ export async function saveCustomMasalaRequest(prepared: CustomMasalaRequest): Pr
       JSON.stringify(recipe.ingredients.map((line) => [line.id, line.name, line.grams, line.pricePer100g, line.pricePaise]))) {
     throw new AdminError("This request reference already belongs to a different recipe. Save a new request.", 409);
   }
-  return { id: stored.id, receipt: stored.receipt, recipe, customer };
+  // Replays retain the original recorded consent rather than presenting a new timestamp.
+  return { id: stored.id, receipt: stored.receipt, recipe, customer: storedCustomer };
 }

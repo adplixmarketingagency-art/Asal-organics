@@ -1,3 +1,4 @@
+import { orderConsent } from "./helpers/privacy.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prepareCustomMasalaRequest } from "../src/lib/custom-masala-request.ts";
@@ -11,7 +12,7 @@ test("PostgreSQL custom recipe snapshot, replay conflicts and separate rate limi
   process.env.DATABASE_URL = process.env.ADMIN_TEST_DATABASE_URL;
   process.env.ORDER_STORAGE = "postgres";
   const requestId = crypto.randomUUID();
-  const prepared = prepareCustomMasalaRequest({
+  const prepared = prepareCustomMasalaRequest({ consent: orderConsent,
     requestId, quantities: { coriander: "100", "chilli-long": "200" }, otherIngredients: "Synthetic pepper note",
     customer: { fullName: "Synthetic Customer", email: "", phone: "9876543210", address: "12 Test Street",
       apartment: "", city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "IN" },

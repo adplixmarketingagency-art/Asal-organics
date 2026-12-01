@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { checkPaymentOrderRequest } from "../src/lib/payment-request-limits.ts";
 import { createPaymentHandlers } from "../src/lib/payment-handlers.ts";
+import { orderConsent } from "./helpers/privacy.mjs";
 
 const contextSymbol = Symbol.for("__cloudflare-context__");
 const ipRequest = (ip = "192.0.2.1", extra = {}) => new Request("https://asaliyarkaiangadi.in/api/create-order", {
@@ -165,7 +166,7 @@ test("both create-order aliases use the shared handler and the same durable budg
       const path = index % 2 ? "/api/payments/create-order" : "/api/create-order";
       const response = await handlers[index % 2].createOrder(new Request(`https://asaliyarkaiangadi.in${path}`, {
         method: "POST", headers: { "Content-Type": "application/json", "cf-connecting-ip": "192.0.2.1" },
-        body: JSON.stringify({ customer: {
+        body: JSON.stringify({ consent: orderConsent, customer: {
           fullName: "Test Customer", email: "checkout@example.com", phone: "9876543210", address: "12 Test Street", apartment: "",
           city: "Chennai", state: "Tamil Nadu", pincode: "600001", country: "IN",
         }, items: [{ productId: "groundnut", quantity: 1 }] }),

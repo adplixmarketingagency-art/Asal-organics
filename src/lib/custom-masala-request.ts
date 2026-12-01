@@ -1,6 +1,7 @@
 import { calculateCustomMasala, masalaIngredients } from "./custom-masala.ts";
 import { isRecord } from "./cart.ts";
-import { validateCheckoutDetails, type CheckoutDetails, type CheckoutErrors } from "./checkout.ts";
+import { validateCheckoutDetails, type CheckoutDetails, type CheckoutErrors, type ConsentedCustomer } from "./checkout.ts";
+import { readOrderConsent } from "./privacy-consent.ts";
 
 export type CustomMasalaRecipe = {
   version: 1;
@@ -11,7 +12,7 @@ export type CustomMasalaRecipe = {
   totalPaise: number;
   otherIngredients: string;
 };
-export type CustomMasalaRequest = { requestId: string; recipe: CustomMasalaRecipe; customer: CheckoutDetails };
+export type CustomMasalaRequest = { requestId: string; recipe: CustomMasalaRecipe; customer: ConsentedCustomer };
 export type SavedCustomMasalaRequest = { id: string; receipt: string; recipe: CustomMasalaRecipe; customer?: CheckoutDetails };
 type Result = { ok: true; request: CustomMasalaRequest } | { ok: false; error: string; fieldErrors?: CheckoutErrors };
 
@@ -41,7 +42,9 @@ export function prepareCustomMasalaRequest(value: unknown): Result {
   }
   const { details: customer, errors: fieldErrors } = validateCustomMasalaCustomer(value.customer);
   if (Object.keys(fieldErrors).length) return { ok: false, error: "Please complete your name, phone and delivery address.", fieldErrors };
-  return { ok: true, request: { requestId: value.requestId.toLowerCase(), customer, recipe: {
+  const consent = readOrderConsent(value.consent);
+  if (!consent) return { ok: false, error: "Please read and accept the current privacy policy before saving your request." };
+  return { ok: true, request: { requestId: value.requestId.toLowerCase(), customer: { ...customer, privacyConsent: consent }, recipe: {
     version: 1,
     ingredients: quote.lines.map(({ ingredient, grams, pricePaise }) => ({
       id: ingredient.id, name: ingredient.name, grams, pricePer100g: ingredient.pricePer100g, pricePaise,

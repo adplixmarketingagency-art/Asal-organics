@@ -18,7 +18,7 @@ export function CartPage() {
           <div className="bag-note"><ShoppingBag size={18} /><p>{storageWarning ? "Your bag is available for this visit." : "Your bag is saved on this browser."} You can adjust it anytime before payment.</p></div>
         </section>
         <OrderSummary summary={summary}>
-          <Link href="/checkout" className="button button-green full-width">Continue to checkout <ArrowRight size={18} /></Link>
+          <Link href="/checkout" className="button button-green full-width" data-analytics="begin_checkout">Continue to checkout <ArrowRight size={18} /></Link>
           <p className="payment-caption">Delivery details first. No payment required.</p>
         </OrderSummary>
       </div>

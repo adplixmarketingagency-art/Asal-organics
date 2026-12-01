@@ -29,7 +29,7 @@ export function CommerceLayout({ step, children }: { step: 1 | 2 | 3; children: 
       </nav>
       {children}
     </main>
-    <footer className="commerce-footer section-wrap"><span>© 2026 Asal</span><span>Secure checkout · Powered by Razorpay</span></footer>
+    <footer className="commerce-footer section-wrap"><span>© 2026 Asal</span><Link href="/privacy">Privacy policy</Link><span>Secure checkout · Powered by Razorpay</span></footer>
   </div>;
 }
 

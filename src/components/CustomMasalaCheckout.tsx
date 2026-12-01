@@ -11,8 +11,14 @@ import { validateCustomMasalaCustomer, type SavedCustomMasalaRequest } from "@/l
 import { formatMoneyPaise } from "@/lib/checkout-pricing";
 import type { CheckoutDetails, CheckoutErrors } from "@/lib/checkout";
 import { isRecord } from "@/lib/cart";
+import { CheckoutPrivacyConsent } from "./CheckoutPrivacyConsent";
+import { usePrivacy } from "./PrivacyProvider";
+import { PRIVACY_POLICY_VERSION } from "@/lib/privacy-consent";
 
 export function CustomMasalaCheckout() {
+  const { marketing } = usePrivacy();
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [privacyError, setPrivacyError] = useState("");
   const { ready, customMasalaDraft, checkoutDetails, setCheckoutDetails,
     customMasalaRequestIdentity: requestIdentity,
     customMasalaSavedRequest: savedRequest, setCustomMasalaSavedRequest: setSavedRequest } = useCart();
@@ -44,10 +50,15 @@ export function CustomMasalaCheckout() {
     event.preventDefault();
     if (controller.current || !hasRecipe || !customMasalaDraft) return;
     setErrors(customer.errors); setError("");
+    setPrivacyError(privacyAccepted ? "" : "Please read and accept the privacy policy.");
     if (Object.keys(customer.errors).length) {
       setError("Please check your contact and delivery details.");
       const first = Object.keys(customer.errors)[0];
       formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    if (!privacyAccepted) {
+      formRef.current?.querySelector<HTMLInputElement>('[name="privacyAccepted"]')?.focus();
       return;
     }
     if (requestIdentity.current?.key !== draftKey) requestIdentity.current = { key: draftKey, id: crypto.randomUUID() };
@@ -61,6 +72,7 @@ export function CustomMasalaCheckout() {
         body: JSON.stringify({
           requestId: requestIdentity.current.id, quantities: customMasalaDraft.quantities,
           otherIngredients: customMasalaDraft.otherIngredients, customer: customer.details,
+          consent: { privacyAccepted, policyVersion: PRIVACY_POLICY_VERSION, marketing },
         }),
         signal: abort.signal,
       });
@@ -127,7 +139,8 @@ export function CustomMasalaCheckout() {
                 <legend className="sr-only">Contact and delivery details</legend>
                 <CheckoutContactFields details={checkoutDetails} errors={errors} onChange={updateField} emailOptional />
                 <div className="delivery-note"><MapPin size={18} /><p>Delivery and other-item costs will be confirmed by the owner.</p></div>
-                <button type="submit" className="button button-green full-width">{pending ? "Saving request…" : "Save custom request"}<ArrowUpRight size={18} /></button>
+                <CheckoutPrivacyConsent accepted={privacyAccepted} onChange={(accepted) => { setPrivacyAccepted(accepted); setPrivacyError(""); }} error={privacyError} />
+                <button type="submit" className="button button-green full-width" data-analytics="save_custom_request">{pending ? "Saving request…" : "Save custom request"}<ArrowUpRight size={18} /></button>
               </fieldset>
             </form>}
             <Link href="/#category-masala" className="text-link back-to-bag"><ArrowLeft size={16} />Back to your recipe</Link>
